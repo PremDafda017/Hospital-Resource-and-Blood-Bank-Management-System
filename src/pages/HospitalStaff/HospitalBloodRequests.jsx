@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { useUser, SignOutButton } from "@clerk/clerk-react";
+import { useUser } from "@clerk/clerk-react";
 import { useNavigate } from "react-router-dom";
+import HospitalStaffLayout, { HospitalStaffLoader } from "./HospitalStaffLayout";
 import {
   FaHeartPulse,
   FaFileMedical,
@@ -28,27 +29,25 @@ import { useNotification } from "../../contexts/NotificationContext";
 import NotificationBell from "../../components/NotificationBell";
 
 const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
-const RED = "#C41230";
-const RED_DK = "#8B0000";
-const NAVY = "#0F172A";
-const NAVY2 = "#1E293B";
-const SLATE = "#334155";
+const RED = "#DC3545";
+const RED_DK = "#B91C1C";
+const NAVY = "#FFFFFF";
+const NAVY2 = "#102A43";
+const SLATE = "#243447";
 const SLATE_L = "#64748B";
-const BORDER = "#E2E8F0";
-const SMOKE = "#F8FAFC";
+const BORDER = "#E5EAF0";
+const SMOKE = "#F5F9FD";
 const WHITE = "#FFFFFF";
-const SIDEBAR_W = 260;
-const SIDEBAR_COL = NAVY;
 
 const BG_COLOR = {
-  "A+": "#16A34A",
-  "A-": "#15803D",
-  "B+": "#2563EB",
-  "B-": "#1D4ED8",
-  "AB+": "#7C3AED",
-  "AB-": "#6D28D9",
-  "O+": RED,
-  "O-": RED_DK,
+  "A+": "#1769AA",
+  "A-": "#124A78",
+  "B+": "#16A6A1",
+  "B-": "#0F766E",
+  "AB+": "#6D28D9",
+  "AB-": "#5B21B6",
+  "O+": "#B45309",
+  "O-": "#DC3545",
 };
 
 // Web Audio synthesizer emergency siren fallback
@@ -129,7 +128,7 @@ function HospitalBloodRequests() {
   ];
 
   const active = "hospital-blood-requests";
-  const w = sidebarCollapsed ? 68 : SIDEBAR_W;
+  const w = sidebarCollapsed ? 68 : 260;
 
   const stopEmergencyAudio = useCallback(function () {
     if (audioRef.current) {
@@ -466,199 +465,50 @@ function HospitalBloodRequests() {
   };
 
   if (loading) {
-    return (
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          minHeight: "100vh",
-          background: SMOKE,
-        }}
-      >
-        <div style={{ textAlign: "center" }}>
-          <div
-            style={{
-              width: 48,
-              height: 48,
-              border: "3px solid #E2E8F0",
-              borderTopColor: RED,
-              borderRadius: "50%",
-              animation: "spin 1s linear infinite",
-              margin: "0 auto 16px",
-            }}
-          />
-          <p style={{ color: SLATE_L, fontSize: "0.9rem" }}>Loading blood requests...</p>
-        </div>
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-      </div>
-    );
+    return <HospitalStaffLoader message="Loading hospital blood requests..." />;
   }
 
   return (
-    <div style={{ fontFamily: FONT, background: SMOKE, minHeight: "100vh", display: "flex" }}>
-      {/* Dynamic Keyframes */}
-      <style>{`
-        @keyframes criticalBlink {
-          0%, 100% { background-color: rgba(220, 38, 38, 0.15); }
-          50% { background-color: rgba(37, 99, 235, 0.15); }
-        }
-        @keyframes pulseGlow {
-          0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
-          50% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
-        }
-      `}</style>
-
-      {/* Sidebar */}
-      <aside
-        style={{
-          width: w,
-          minHeight: "100vh",
-          background: SIDEBAR_COL,
-          position: "fixed",
-          top: 0,
-          left: 0,
-          zIndex: 200,
-          display: "flex",
-          flexDirection: "column",
-          transition: "width 0.3s ease",
-        }}
-      >
-        <div
+    <HospitalStaffLayout
+      active="hospital-blood-requests"
+      title="Hospital Blood Requests"
+      subtitle="Review, verify, and forward blood requests from patients"
+      headerActions={
+        <button
+          onClick={handleToggleSoundTest}
+          title="Test or toggle emergency alarm sound"
           style={{
-            height: 64,
-            borderBottom: `1px solid rgba(255,255,255,0.1)`,
+            background: isMuted ? "#FFF1F2" : (audioRef.current && !audioRef.current.paused ? "#FFF1F2" : WHITE),
+            border: `1px solid ${audioRef.current && !audioRef.current.paused ? RED : BORDER}`,
+            borderRadius: 9,
+            padding: "8px 14px",
             display: "flex",
             alignItems: "center",
-            justifyContent: "space-between",
-            padding: sidebarCollapsed ? "0 16px" : "0 24px",
+            gap: 8,
+            cursor: "pointer",
+            fontSize: "0.86rem",
+            fontWeight: 600,
+            color: audioRef.current && !audioRef.current.paused ? RED : NAVY2,
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              color: WHITE,
-              fontWeight: 700,
-              fontSize: "1.1rem",
-            }}
-          >
-            <FaDroplet style={{ color: RED, fontSize: "1.4rem" }} />
-            {!sidebarCollapsed && <span>Hospital Staff</span>}
-          </div>
-          <button
-            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            style={{
-              background: "none",
-              border: "none",
-              color: WHITE,
-              cursor: "pointer",
-              padding: 4,
-              borderRadius: 4,
-            }}
-          >
-            <FaBars />
-          </button>
-        </div>
-
-        <nav style={{ flex: 1, padding: "16px 12px", overflowY: "auto" }}>
-          {nav.map(function (item) {
-            return (
-              <button
-                key={item.key}
-                onClick={function () { navigate(item.path); }}
-                style={{
-                  width: "100%",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                  padding: "12px 16px",
-                  borderRadius: 8,
-                  border: "none",
-                  background: active === item.key ? RED : "transparent",
-                  color: WHITE,
-                  cursor: "pointer",
-                  marginBottom: 4,
-                  transition: "all 0.2s",
-                  fontSize: "0.9rem",
-                }}
-                onMouseEnter={function (e) {
-                  if (active !== item.key) e.currentTarget.style.background = "rgba(255,255,255,0.1)";
-                }}
-                onMouseLeave={function (e) {
-                  if (active !== item.key) e.currentTarget.style.background = "transparent";
-                }}
-              >
-                <span style={{ fontSize: "1.1rem", minWidth: 20 }}>{item.icon}</span>
-                {!sidebarCollapsed && <span>{item.label}</span>}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div style={{ padding: "16px 12px", borderTop: `1px solid rgba(255,255,255,0.1)` }}>
-          <SignOutButton>
-            <button
-              style={{
-                width: "100%",
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                padding: "12px 16px",
-                borderRadius: 8,
-                border: "none",
-                background: "transparent",
-                color: WHITE,
-                cursor: "pointer",
-                transition: "all 0.2s",
-                fontSize: "0.9rem",
-              }}
-              onMouseEnter={function (e) { e.currentTarget.style.background = "rgba(255,255,255,0.1)"; }}
-              onMouseLeave={function (e) { e.currentTarget.style.background = "transparent"; }}
-            >
-              <span style={{ fontSize: "1.1rem", minWidth: 20 }}><FaRightFromBracket /></span>
-              {!sidebarCollapsed && <span>Logout</span>}
-            </button>
-          </SignOutButton>
-        </div>
-      </aside>
-
-      {/* Main Content */}
-      <main style={{ marginLeft: w, flex: 1, minHeight: "100vh" }}>
-        <div style={{ padding: "24px 32px" }}>
-          <div style={{ marginBottom: 32, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
-            <div>
-              <h1 style={{ fontSize: "1.8rem", fontWeight: 800, color: NAVY2, margin: "0 0 8px 0" }}>
-                Hospital Blood Requests
-              </h1>
-              <p style={{ color: SLATE_L, fontSize: "1rem", margin: 0 }}>
-                Manage all blood requests from patients
-              </p>
-            </div>
-            <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-              <NotificationBell />
-              <button
-                onClick={handleToggleSoundTest}
-                title="Test or toggle emergency alarm sound"
-                style={{
-                  background: isMuted ? "#FEF2F2" : (audioRef.current && !audioRef.current.paused ? "#FEE2E2" : WHITE),
-                  border: `1px solid ${audioRef.current && !audioRef.current.paused ? RED : BORDER}`,
-                  borderRadius: 8,
-                  padding: "8px 16px",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  cursor: "pointer",
-                  fontSize: "0.88rem",
-                  fontWeight: 600,
-                  color: audioRef.current && !audioRef.current.paused ? RED : NAVY2,
-                  transition: "all 0.2s",
-                }}
-              >
-                <FaVolumeHigh style={{ color: audioRef.current && !audioRef.current.paused ? RED : NAVY2 }} />
-                <span>{audioRef.current && !audioRef.current.paused ? "Siren Playing (Stop)" : "Test Emergency Siren"}</span>
-              </button>
+          <FaVolumeHigh style={{ color: audioRef.current && !audioRef.current.paused ? RED : "#1769AA" }} />
+          <span>{audioRef.current && !audioRef.current.paused ? "Siren Playing (Stop)" : "Test Emergency Siren"}</span>
+        </button>
+      }
+    >
+      <style>{`
+        @keyframes criticalBlink {
+          0%, 100% { background-color: rgba(220, 53, 69, 0.08); }
+          50% { background-color: rgba(23, 105, 170, 0.08); }
+        }
+        @keyframes pulseGlow {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.3); }
+          50% { box-shadow: 0 0 0 8px rgba(220, 53, 69, 0); }
+        }
+      `}</style>
+      <div>
+          <div style={{ marginBottom: 24, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
+            <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", width: "100%" }}>
 
               <button
                 onClick={handleManualRefresh}
@@ -1145,7 +995,6 @@ function HospitalBloodRequests() {
             )}
           </div>
         </div>
-      </main>
 
       {/* Emergency Modal */}
       {showEmergencyModal && (
@@ -1248,7 +1097,7 @@ function HospitalBloodRequests() {
           </div>
         </div>
       )}
-    </div>
+    </HospitalStaffLayout>
   );
 }
 

@@ -55,24 +55,26 @@ import "./Dashboard.css";
    DESIGN SYSTEM & CONSTANTS (Squarespace / Modern Clinical)
 ───────────────────────────────────────────────────────────── */
 const FONT = "'Inter', 'Plus Jakarta Sans', -apple-system, sans-serif";
-const RED = "#C41230";
-const RED_DK = "#8B0000";
-const RED_GL = "rgba(196, 18, 48, 0.12)";
-const NAVY = "#0F172A";
+const RED = "#1769AA";
+const RED_DK = "#124A78";
+const RED_GL = "rgba(23, 105, 170, 0.12)";
+const EMERGENCY = "#DC3545";
+const EMERGENCY_DK = "#B91C1C";
+const NAVY = "#102A43";
 const NAVY2 = "#1E293B";
-const SLATE = "#334155";
+const SLATE = "#243447";
 const SLATE_L = "#64748B";
-const BORDER_LIGHT = "#E2E8F0";
+const BORDER_LIGHT = "#E5EAF0";
 const BORDER_DARK = "#334155";
-const SMOKE_LIGHT = "#F8FAFC";
+const SMOKE_LIGHT = "#F5F9FD";
 const SMOKE_DARK = "#0B1120";
 const WHITE = "#FFFFFF";
 
 const BG_COLOR = {
-  "A+": "#16A34A", "A-": "#15803D",
-  "B+": "#2563EB", "B-": "#1D4ED8",
-  "AB+": "#7C3AED", "AB-": "#6D28D9",
-  "O+": RED, "O-": RED_DK
+  "A+": "#16803D", "A-": "#15803D",
+  "B+": "#1769AA", "B-": "#124A78",
+  "AB+": "#0D9488", "AB-": "#0F766E",
+  "O+": "#B45309", "O-": "#DC3545"
 };
 
 const isLocalHost = typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname);
@@ -136,8 +138,8 @@ function StatusPill({ status }) {
     "Pending": ["#D97706", "#FEF3C7"],
     "Scheduled": ["#2563EB", "#DBEAFE"],
     "Dispatched": ["#2563EB", "#DBEAFE"],
-    "Critical": [RED, "#FEE2E2"],
-    "Suspended": [RED, "#FEE2E2"],
+    "Critical": [EMERGENCY, "#FEE2E2"],
+    "Suspended": [EMERGENCY, "#FEE2E2"],
     "Inactive": ["#64748B", "#F1F5F9"],
     "Deleted": ["#EF4444", "#FEE2E2"],
     "Cancelled": ["#64748B", "#F1F5F9"],
@@ -207,7 +209,7 @@ function StatCard({ icon, value, label, trend, trendVal, color = RED, dark = fal
           {icon}
         </div>
         {trendVal && (
-          <div style={{ display: "flex", alignItems: "center", gap: 4, color: up ? "#16A34A" : RED, fontWeight: 700, fontSize: "0.75rem", background: up ? "#DCFCE7" : "#FEE2E2", padding: "3px 8px", borderRadius: 20 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 4, color: up ? "#16803D" : EMERGENCY, fontWeight: 700, fontSize: "0.75rem", background: up ? "#ECFDF3" : "#FFF1F2", padding: "3px 8px", borderRadius: 20 }}>
             {up ? <FaArrowTrendUp /> : <FaArrowTrendDown />} {trendVal}
           </div>
         )}
@@ -856,7 +858,9 @@ export default function SuperAdminDashboard() {
      RENDER: TOPBAR & NOTIFICATIONS
   ───────────────────────────────────────────────────────────── */
   const renderTopbar = () => (
-    <header style={{
+    <header
+      className="admin-topbar"
+      style={{
       position: "fixed",
       top: 0,
       left: sidebarCollapsed ? 72 : 260,
@@ -870,14 +874,33 @@ export default function SuperAdminDashboard() {
       justifyContent: "space-between",
       padding: "0 24px",
       transition: "left 0.25s ease",
-      boxShadow: "0 1px 10px rgba(0,0,0,0.03)"
+      boxShadow: "0 1px 10px rgba(16,42,67,0.04)"
     }}>
       {/* Left: Hamburger & Breadcrumb */}
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
         <button
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          className="admin-mobile-menu-btn"
+          aria-label="Open navigation menu"
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: 10,
+            border: `1px solid ${dark ? BORDER_DARK : BORDER_LIGHT}`,
+            background: dark ? "#0F172A" : SMOKE_LIGHT,
+            color: dark ? WHITE : SLATE,
+            cursor: "pointer",
+            alignItems: "center",
+            justifyContent: "center"
+          }}
+        >
+          <FaBars />
+        </button>
+        <button
           onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
           className="admin-sidebar-toggle"
           title="Toggle Sidebar"
+          aria-label="Toggle Sidebar"
           style={{
             width: 38,
             height: 38,
@@ -1136,145 +1159,156 @@ export default function SuperAdminDashboard() {
   );
 
   /* ─────────────────────────────────────────────────────────────
-     RENDER: SIDEBAR (All 15 Required Navigation Modules)
+     RENDER: SIDEBAR (Modern Clinical Light Sidebar + Mobile Drawer)
   ───────────────────────────────────────────────────────────── */
   const renderSidebar = () => {
     const width = sidebarCollapsed ? 72 : 260;
     return (
-      <aside style={{
-        width,
-        minHeight: "100vh",
-        background: NAVY,
-        position: "fixed",
-        top: 0,
-        left: 0,
-        zIndex: 200,
-        display: "flex",
-        flexDirection: "column",
-        transition: "width 0.25s cubic-bezier(.4,0,.2,1)",
-        overflow: "hidden",
-        boxShadow: "4px 0 24px rgba(0,0,0,0.18)"
-      }}>
-        {/* Brand Header */}
-        <div style={{
-          padding: sidebarCollapsed ? "20px 0" : "20px 20px",
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          height: 72,
-          borderBottom: "1px solid rgba(255,255,255,0.08)",
-          justifyContent: sidebarCollapsed ? "center" : "flex-start"
-        }}>
+      <>
+        {mobileMenuOpen && (
+          <div
+            className="admin-sidebar-backdrop"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+        )}
+        <aside
+          className={`admin-sidebar${mobileMenuOpen ? " mobile-open" : ""}`}
+          style={{
+            width,
+            minHeight: "100vh",
+            background: dark ? NAVY2 : WHITE,
+            borderRight: `1px solid ${dark ? BORDER_DARK : BORDER_LIGHT}`,
+            position: "fixed",
+            top: 0,
+            left: 0,
+            zIndex: 200,
+            display: "flex",
+            flexDirection: "column",
+            transition: "width 0.25s cubic-bezier(.4,0,.2,1)",
+            overflow: "hidden",
+            boxShadow: "0 4px 24px rgba(16,42,67,0.05)"
+          }}
+        >
+          {/* Brand Header */}
           <div style={{
-            width: 40,
-            height: 40,
-            borderRadius: 12,
-            background: `linear-gradient(135deg, ${RED}, ${RED_DK})`,
+            padding: sidebarCollapsed ? "20px 0" : "20px 20px",
             display: "flex",
             alignItems: "center",
-            justifyContent: "center",
-            fontSize: "1.2rem",
-            flexShrink: 0,
-            boxShadow: `0 4px 12px ${RED}55`
+            gap: 12,
+            height: 72,
+            borderBottom: `1px solid ${dark ? BORDER_DARK : BORDER_LIGHT}`,
+            justifyContent: sidebarCollapsed ? "center" : "flex-start"
           }}>
-            🩸
-          </div>
-          {!sidebarCollapsed && (
-            <div>
-              <div style={{ fontWeight: 900, color: WHITE, fontSize: "1.18rem", letterSpacing: "-0.01em", whiteSpace: "nowrap" }}>
-                Hemo<span style={{ color: RED }}>Care</span>
-              </div>
-              <div style={{ fontSize: "0.68rem", color: "rgba(255,255,255,0.45)", fontWeight: 700, letterSpacing: "0.08em" }}>
-                SUPER ADMIN CONSOLE
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Section Label */}
-        {!sidebarCollapsed && (
-          <div style={{ padding: "18px 20px 6px", color: "rgba(255,255,255,0.3)", fontSize: "0.68rem", fontWeight: 800, letterSpacing: "0.1em" }}>
-            MANAGEMENT MODULES
-          </div>
-        )}
-
-        {/* 15 Nav Items */}
-        <nav style={{ flex: 1, padding: sidebarCollapsed ? "8px 6px" : "8px 12px", overflowY: "auto" }}>
-          {NAV_ITEMS.map(({ key, label, icon }) => {
-            const isActive = activeTab === key;
-            return (
-              <div
-                key={key}
-                onClick={() => switchTab(key)}
-                title={sidebarCollapsed ? label : ""}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                  padding: sidebarCollapsed ? "12px 0" : "10px 14px",
-                  borderRadius: 10,
-                  margin: "2px 0",
-                  cursor: "pointer",
-                  background: isActive ? `linear-gradient(135deg, ${RED}, ${RED_DK})` : "transparent",
-                  color: isActive ? WHITE : "rgba(255,255,255,0.65)",
-                  fontWeight: isActive ? 800 : 500,
-                  fontSize: "0.86rem",
-                  transition: "all 0.18s",
-                  justifyContent: sidebarCollapsed ? "center" : "flex-start",
-                  boxShadow: isActive ? `0 4px 16px ${RED}44` : "none"
-                }}
-                onMouseEnter={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.background = "rgba(255,255,255,0.06)";
-                    e.currentTarget.style.color = WHITE;
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.background = "transparent";
-                    e.currentTarget.style.color = "rgba(255,255,255,0.65)";
-                  }
-                }}
-              >
-                <span style={{ fontSize: "1rem", flexShrink: 0 }}>{icon}</span>
-                {!sidebarCollapsed && <span style={{ whiteSpace: "nowrap" }}>{label}</span>}
-              </div>
-            );
-          })}
-        </nav>
-
-        {/* Bottom Profile & Sign Out Bar */}
-        <div style={{ padding: sidebarCollapsed ? "16px 6px" : "14px 14px", borderTop: "1px solid rgba(255,255,255,0.08)" }}>
-          {!sidebarCollapsed && (
-            <div style={{ marginBottom: 10, padding: "8px 10px", background: "rgba(255,255,255,0.04)", borderRadius: 10 }}>
-              <div style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.4)" }}>LOGGED IN AS</div>
-              <div style={{ fontSize: "0.82rem", fontWeight: 800, color: WHITE, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {displayName}
-              </div>
-            </div>
-          )}
-          <div
-            onClick={() => signOut(() => navigate("/"))}
-            style={{
+            <div style={{
+              width: 38,
+              height: 38,
+              borderRadius: 10,
+              background: RED,
+              color: WHITE,
               display: "flex",
               alignItems: "center",
-              gap: 12,
-              padding: sidebarCollapsed ? "12px 0" : "10px 14px",
-              borderRadius: 10,
-              cursor: "pointer",
-              color: "#FCA5A5",
-              fontWeight: 700,
-              fontSize: "0.84rem",
-              justifyContent: sidebarCollapsed ? "center" : "flex-start"
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(239, 68, 68, 0.15)"; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-          >
-            <FaRightFromBracket style={{ flexShrink: 0 }} />
-            {!sidebarCollapsed && <span>Sign Out</span>}
+              justifyContent: "center",
+              fontSize: "1.05rem",
+              flexShrink: 0,
+            }}>
+              <FaDroplet />
+            </div>
+            {!sidebarCollapsed && (
+              <div>
+                <div style={{ fontWeight: 800, color: dark ? WHITE : NAVY, fontSize: "1.12rem", letterSpacing: "-0.01em", whiteSpace: "nowrap" }}>
+                  Hemo<span style={{ color: RED }}>Care</span>
+                </div>
+                <div style={{ fontSize: "0.66rem", color: SLATE_L, fontWeight: 700, letterSpacing: "0.08em" }}>
+                  ADMIN CONSOLE
+                </div>
+              </div>
+            )}
           </div>
-        </div>
-      </aside>
+
+          {/* Section Label */}
+          {!sidebarCollapsed && (
+            <div style={{ padding: "16px 20px 6px", color: SLATE_L, fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.08em" }}>
+              MANAGEMENT MODULES
+            </div>
+          )}
+
+          {/* 15 Nav Items */}
+          <nav style={{ flex: 1, padding: sidebarCollapsed ? "8px 6px" : "8px 12px", overflowY: "auto" }}>
+            {NAV_ITEMS.map(({ key, label, icon }) => {
+              const isActive = activeTab === key;
+              return (
+                <div
+                  key={key}
+                  onClick={() => switchTab(key)}
+                  title={sidebarCollapsed ? label : ""}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 12,
+                    padding: sidebarCollapsed ? "12px 0" : "10px 14px",
+                    borderRadius: 10,
+                    margin: "2px 0",
+                    cursor: "pointer",
+                    background: isActive ? (dark ? `${RED}25` : "#EFF6FF") : "transparent",
+                    color: isActive ? RED : (dark ? "#CBD5E1" : SLATE),
+                    fontWeight: isActive ? 700 : 500,
+                    fontSize: "0.86rem",
+                    transition: "all 0.18s",
+                    justifyContent: sidebarCollapsed ? "center" : "flex-start",
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!isActive) {
+                      e.currentTarget.style.background = dark ? "rgba(255,255,255,0.06)" : SMOKE_LIGHT;
+                      e.currentTarget.style.color = dark ? WHITE : NAVY;
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isActive) {
+                      e.currentTarget.style.background = "transparent";
+                      e.currentTarget.style.color = dark ? "#CBD5E1" : SLATE;
+                    }
+                  }}
+                >
+                  <span style={{ fontSize: "1rem", flexShrink: 0 }}>{icon}</span>
+                  {!sidebarCollapsed && <span style={{ whiteSpace: "nowrap" }}>{label}</span>}
+                </div>
+              );
+            })}
+          </nav>
+
+          {/* Bottom Profile & Sign Out Bar */}
+          <div style={{ padding: sidebarCollapsed ? "16px 6px" : "14px 14px", borderTop: `1px solid ${dark ? BORDER_DARK : BORDER_LIGHT}` }}>
+            {!sidebarCollapsed && (
+              <div style={{ marginBottom: 10, padding: "8px 10px", background: dark ? "#0F172A" : SMOKE_LIGHT, borderRadius: 10, border: `1px solid ${dark ? BORDER_DARK : BORDER_LIGHT}` }}>
+                <div style={{ fontSize: "0.68rem", color: SLATE_L, fontWeight: 600 }}>SIGNED IN AS</div>
+                <div style={{ fontSize: "0.82rem", fontWeight: 700, color: dark ? WHITE : NAVY, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {displayName}
+                </div>
+              </div>
+            )}
+            <div
+              onClick={() => signOut(() => navigate("/"))}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                padding: sidebarCollapsed ? "12px 0" : "10px 14px",
+                borderRadius: 10,
+                cursor: "pointer",
+                color: EMERGENCY,
+                fontWeight: 700,
+                fontSize: "0.84rem",
+                justifyContent: sidebarCollapsed ? "center" : "flex-start"
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = "#FFF1F2"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+            >
+              <FaRightFromBracket style={{ flexShrink: 0 }} />
+              {!sidebarCollapsed && <span>Sign Out</span>}
+            </div>
+          </div>
+        </aside>
+      </>
     );
   };
 
@@ -1333,40 +1367,41 @@ export default function SuperAdminDashboard() {
       {/* Critical Alert Requisition Banner */}
       {lowStockAlerts.length > 0 && (
         <div style={{
-          background: `linear-gradient(135deg, ${RED_DK}, ${RED})`,
-          borderRadius: 16,
-          padding: "16px 24px",
+          background: "#FFF1F2",
+          border: `1px solid #FECDD3`,
+          borderRadius: 14,
+          padding: "16px 22px",
           marginBottom: 24,
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          boxShadow: `0 8px 24px ${RED}33`,
           flexWrap: "wrap",
           gap: 12
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <span style={{ fontSize: "1.4rem" }}>🚨</span>
+            <div style={{ width: 40, height: 40, borderRadius: 10, background: EMERGENCY, color: WHITE, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <FaTriangleExclamation />
+            </div>
             <div>
-              <div style={{ color: WHITE, fontWeight: 900, fontSize: "0.95rem" }}>
-                Urgent Inventory Alert: {lowStockAlerts.length} blood groups below emergency thresholds!
+              <div style={{ color: "#991B1B", fontWeight: 800, fontSize: "0.95rem" }}>
+                Low Inventory Alert: {lowStockAlerts.length} blood groups below threshold
               </div>
-              <div style={{ color: "rgba(255,255,255,0.85)", fontSize: "0.82rem", marginTop: 2 }}>
-                Critical levels detected for {lowStockAlerts.map(a => `${a.group} (${a.units}u)`).join(", ")}. Immediate intake requisition recommended.
+              <div style={{ color: "#B91C1C", fontSize: "0.82rem", marginTop: 2 }}>
+                Low/critical levels detected for {lowStockAlerts.map(a => `${a.group} (${a.units}u)`).join(", ")}. Review stock and initiate replenishment.
               </div>
             </div>
           </div>
           <button
             onClick={() => switchTab("blood-inventory")}
             style={{
-              background: WHITE,
-              color: RED_DK,
+              background: EMERGENCY,
+              color: WHITE,
               border: "none",
               borderRadius: 10,
               padding: "9px 18px",
-              fontWeight: 800,
+              fontWeight: 700,
               fontSize: "0.84rem",
               cursor: "pointer",
-              boxShadow: "0 4px 12px rgba(0,0,0,0.15)"
             }}
           >
             Manage Blood Reserve →
@@ -1381,16 +1416,16 @@ export default function SuperAdminDashboard() {
         gap: 16,
         marginBottom: 24
       }}>
-        <StatCard icon={<FaUsers />} value={counts.totalPatients} label="Total Patients" trend="up" trendVal="+14%" color="#2563EB" dark={dark} />
-        <StatCard icon={<FaUserDoctor />} value={counts.totalDoctors} label="Total Doctors" trend="up" trendVal="+8%" color="#7C3AED" dark={dark} />
-        <StatCard icon={<FaHandHoldingMedical />} value={counts.totalDonors} label="Registered Donors" trend="up" trendVal="+21%" color="#16A34A" dark={dark} />
-        <StatCard icon={<FaHospital />} value={counts.totalHospitals} label="Connected Hospitals" trend="up" trendVal="+4%" color="#0891B2" dark={dark} />
-        <StatCard icon={<FaDroplet />} value={counts.totalBloodUnitsAvailable} label="Available Blood Units" trend="up" trendVal="+12%" color={RED} dark={dark} />
-        <StatCard icon={<FaHeartPulse />} value={counts.totalBloodRequests} label="Total Blood Requests" trend="up" trendVal="+18%" color="#D97706" dark={dark} />
-        <StatCard icon={<FaClock />} value={counts.pendingRequests} label="Pending Requests" trend="down" trendVal="Urgent" color={RED} dark={dark} />
-        <StatCard icon={<FaCircleCheck />} value={counts.completedRequests} label="Completed Requisitions" trend="up" trendVal="+25%" color="#16A34A" dark={dark} />
-        <StatCard icon={<FaCalendarDays />} value={counts.totalAppointments} label="Total Appointments" trend="up" trendVal="+9%" color="#2563EB" dark={dark} />
-        <StatCard icon={<FaClipboardList />} value={counts.pendingAppointments} label="Pending Approvals" trend="up" trendVal="Action" color="#D97706" dark={dark} />
+        <StatCard icon={<FaUsers />} value={counts.totalPatients} label="Total Patients" color="#1769AA" dark={dark} />
+        <StatCard icon={<FaUserDoctor />} value={counts.totalDoctors} label="Total Doctors" color="#0D9488" dark={dark} />
+        <StatCard icon={<FaHandHoldingMedical />} value={counts.totalDonors} label="Registered Donors" color="#16803D" dark={dark} />
+        <StatCard icon={<FaHospital />} value={counts.totalHospitals} label="Connected Hospitals" color="#124A78" dark={dark} />
+        <StatCard icon={<FaDroplet />} value={counts.totalBloodUnitsAvailable} label="Available Blood Units" color={RED} dark={dark} />
+        <StatCard icon={<FaHeartPulse />} value={counts.totalBloodRequests} label="Total Blood Requests" color="#B45309" dark={dark} />
+        <StatCard icon={<FaClock />} value={counts.pendingRequests} label="Pending Requests" trend="down" trendVal={counts.pendingRequests > 0 ? "Action" : null} color={EMERGENCY} dark={dark} />
+        <StatCard icon={<FaCircleCheck />} value={counts.completedRequests} label="Completed Requisitions" color="#16803D" dark={dark} />
+        <StatCard icon={<FaCalendarDays />} value={counts.totalAppointments} label="Total Appointments" color="#1769AA" dark={dark} />
+        <StatCard icon={<FaClipboardList />} value={counts.pendingAppointments} label="Pending Approvals" trend="down" trendVal={counts.pendingAppointments > 0 ? "Review" : null} color="#B45309" dark={dark} />
       </div>
 
       {/* Main Grid: Live Inventory & Charts */}
@@ -1403,7 +1438,7 @@ export default function SuperAdminDashboard() {
               const pct = Math.min(100, Math.round((units / maxUnits) * 100));
               const isCrit = units <= 10;
               const isLow = units <= 25;
-              const color = isCrit ? RED : (isLow ? "#D97706" : "#16A34A");
+              const color = isCrit ? EMERGENCY : (isLow ? "#B45309" : "#16803D");
               return (
                 <div key={group} style={{
                   background: dark ? "#0F172A" : SMOKE_LIGHT,
@@ -4655,7 +4690,7 @@ export default function SuperAdminDashboard() {
           top: 84,
           right: 28,
           zIndex: 600,
-          background: toast.type === "error" ? RED : "#16A34A",
+          background: toast.type === "error" ? EMERGENCY : "#16803D",
           color: WHITE,
           padding: "12px 20px",
           borderRadius: 12,
@@ -4677,7 +4712,9 @@ export default function SuperAdminDashboard() {
       {renderTopbar()}
 
       {/* Main Content Area */}
-      <main style={{
+      <main
+        className="admin-main"
+        style={{
         marginLeft: currentW,
         marginTop: 72,
         padding: "28px 28px 60px",

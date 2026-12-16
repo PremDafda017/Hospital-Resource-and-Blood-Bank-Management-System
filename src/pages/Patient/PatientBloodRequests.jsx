@@ -32,11 +32,12 @@ import {
 import { useNotification } from "../../contexts/NotificationContext";
 import NotificationBell from "../../components/NotificationBell";
 import { apiFetch } from "../../utils/apiConfig";
+import PatientLayout, { PatientLoader } from "./PatientLayout";
 
 const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
-const RED = "#C41230";
-const RED_DK = "#8B0000";
-const RED_GL = "rgba(196,18,48,0.12)";
+const RED = "#1769AA";
+const RED_DK = "#124A78";
+const RED_GL = "rgba(23,105,170,0.12)";
 const NAVY = "#0F172A";
 const NAVY2 = "#1E293B";
 const SLATE = "#334155";
@@ -648,296 +649,110 @@ function PatientBloodRequests() {
   };
 
   if (loading) {
-    return (
-      <div style={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        minHeight: "100vh",
-        background: SMOKE,
-      }}>
-        <div style={{ textAlign: "center" }}>
-          <div style={{
-            width: 48,
-            height: 48,
-            border: "3px solid #E2E8F0",
-            borderTopColor: RED,
-            borderRadius: "50%",
-            animation: "spin 1s linear infinite",
-            margin: "0 auto 16px",
-          }} />
-          <p style={{ color: SLATE_L, fontSize: "0.9rem" }}>Loading your blood requests...</p>
-        </div>
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-      </div>
-    );
+    return <PatientLoader message="Loading your blood requests..." />;
   }
 
   return (
-    <div style={{ display:"flex", height:"100vh", overflow:"hidden", width:"100vw" }}>
-      {/* Mobile Menu Overlay */}
-      <AnimatePresence>
-        {isMobile && mobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setMobileMenuOpen(false)}
-            style={{
-              position: "fixed",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              background: "rgba(0,0,0,0.5)",
-              zIndex: 999
-            }}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Sidebar */}
-      <aside style={{
-        width: isMobile ? (mobileMenuOpen ? 260 : 0) : w,
-        background:SIDEBAR_COL, color:WHITE,
-        display:"flex", flexDirection:"column", transition:"width 0.3s ease",
-        position: isMobile ? "fixed" : "fixed", height:"100vh", zIndex:1000,
-        overflowX: "hidden"
-      }}>
-        <div style={{
-          padding: isMobile ? "0 20px" : (sidebarCollapsed ? "0 16px" : "0 24px"),
-          height:64, display:"flex", alignItems:"center", justifyContent:"space-between",
-          borderBottom:"1px solid rgba(255,255,255,0.1)"
-        }}>
-          <div style={{
-            display:"flex", alignItems:"center", gap:12,
-            color:WHITE, fontWeight:700, fontSize: isMobile ? "1rem" : "1.1rem"
-          }}>
-            <FaDroplet style={{ color:RED, fontSize: isMobile ? "1.2rem" : "1.4rem" }} />
-            {(!sidebarCollapsed || isMobile) && <span>Patient Portal</span>}
+    <PatientLayout
+      active="blood-requests"
+      title="My Blood Requests"
+      subtitle="Create, track, discuss, and manage your clinical blood requisitions"
+      headerActions={
+        <button className="pt-btn-primary" onClick={() => setShowCreateModal(true)}>
+          <FaPlus /> <span>Create Request</span>
+        </button>
+      }
+    >
+      {/* Stats */}
+      <div className="pt-stat-grid">
+        <motion.div
+          className="pt-stat-card"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.05 }}
+        >
+          <div className="pt-stat-icon" style={{ background: "rgba(196,18,48,0.1)", color: RED }}>
+            <FaHeartPulse />
           </div>
-          {!isMobile && (
-            <button onClick={() => setSidebarCollapsed(!sidebarCollapsed)} style={{
-              background:"none", border:"none", color:WHITE,
-              cursor:"pointer", padding:4, borderRadius:4
-            }}>
-              <FaBars />
-            </button>
-          )}
-          {isMobile && (
-            <button onClick={() => setMobileMenuOpen(false)} style={{
-              background:"none", border:"none", color:WHITE,
-              cursor:"pointer", padding:4, borderRadius:4
-            }}>
-              <FaXmark />
-            </button>
-          )}
+          <div>
+            <div className="pt-stat-value">{requests.length}</div>
+            <div className="pt-stat-label">Total Requests</div>
+          </div>
+        </motion.div>
+
+        <motion.div
+          className="pt-stat-card"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+        >
+          <div className="pt-stat-icon" style={{ background: "rgba(22,163,74,0.1)", color: "#16A34A" }}>
+            <FaDroplet />
+          </div>
+          <div>
+            <div className="pt-stat-value">
+              {requests.filter((r) => r.status === "Completed").length}
+            </div>
+            <div className="pt-stat-label">Completed</div>
+          </div>
+        </motion.div>
+
+        <motion.div
+          className="pt-stat-card"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.15 }}
+        >
+          <div className="pt-stat-icon" style={{ background: "rgba(245,158,11,0.12)", color: "#D97706" }}>
+            <FaDroplet />
+          </div>
+          <div>
+            <div className="pt-stat-value">
+              {
+                requests.filter(
+                  (r) =>
+                    r.status === "Pending" ||
+                    r.status === "Under Verification" ||
+                    r.status === "Forwarded"
+                ).length
+              }
+            </div>
+            <div className="pt-stat-label">In Progress</div>
+          </div>
+        </motion.div>
+
+        <motion.div
+          className="pt-stat-card"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+        >
+          <div className="pt-stat-icon" style={{ background: "rgba(37,99,235,0.1)", color: "#2563EB" }}>
+            <FaDroplet />
+          </div>
+          <div>
+            <div className="pt-stat-value">{requests.reduce((sum, r) => sum + r.units, 0)}</div>
+            <div className="pt-stat-label">Total Units</div>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Requests Table */}
+      <motion.div
+        className="pt-card"
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.25 }}
+        style={{ overflow: "hidden" }}
+      >
+        <div className="pt-card-head">
+          <h2 className="pt-card-title">
+            <FaHeartPulse style={{ color: RED }} /> All Blood Requests
+          </h2>
+          <span style={{ fontSize: "0.82rem", fontWeight: 600, color: SLATE_L }}>
+            {requests.length} total
+          </span>
         </div>
-
-        <nav style={{ flex:1, padding:"16px 12px", overflowY:"auto" }}>
-          {nav.map((item) => (
-            <button
-              key={item.key}
-              onClick={() => navigate(item.path)}
-              style={{
-                width:"100%",
-                display:"flex",
-                alignItems:"center",
-                gap:12,
-                padding:"12px 16px",
-                borderRadius:8,
-                border:"none",
-                background: active === item.key ? RED : "transparent",
-                color:WHITE,
-                cursor:"pointer",
-                marginBottom:4,
-                transition:"all 0.2s",
-                fontSize: "0.9rem"
-              }}
-              onMouseEnter={e => {
-                if (active !== item.key) e.currentTarget.style.background = "rgba(255,255,255,0.1)";
-              }}
-              onMouseLeave={e => {
-                if (active !== item.key) e.currentTarget.style.background = "transparent";
-              }}
-            >
-              <span style={{ fontSize:"1.1rem", minWidth:20 }}>{item.icon}</span>
-              {!sidebarCollapsed && <span>{item.label}</span>}
-            </button>
-          ))}
-        </nav>
-
-        <div style={{ padding:"16px 12px", borderTop:"1px solid rgba(255,255,255,0.1)" }}>
-          <SignOutButton>
-            <button style={{
-              width:"100%",
-              display:"flex",
-              alignItems:"center",
-              gap:12,
-              padding:"12px 16px",
-              borderRadius:8,
-              border:"none",
-              background:"transparent",
-              color:WHITE,
-              cursor:"pointer",
-              fontSize:"0.9rem",
-              transition:"all 0.2s"
-            }}
-            onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.1)"}
-            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-            >
-              <span style={{ fontSize:"1.1rem" }}><FaRightFromBracket /></span>
-              {!sidebarCollapsed && <span>Logout</span>}
-            </button>
-          </SignOutButton>
-        </div>
-      </aside>
-
-      {/* Main Content */}
-      <main style={{ marginLeft: isMobile ? 0 : w, flex:1, minHeight:"100vh", background:SMOKE, overflowX:"hidden" }}>
-        <div style={{ padding: isMobile ? "16px" : "24px 32px", maxWidth:"100%", overflowX:"hidden" }}>
-          {/* Mobile Header */}
-          {isMobile && (
-            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:24 }}>
-              <button
-                onClick={() => setMobileMenuOpen(true)}
-                style={{
-                  background: WHITE,
-                  border: `1px solid ${BORDER}`,
-                  padding: "10px",
-                  borderRadius: 8,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center"
-                }}
-              >
-                <FaBars style={{ fontSize: "1.2rem", color: NAVY2 }} />
-              </button>
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <NotificationBell />
-                <div style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  color: NAVY2,
-                  fontWeight: 700,
-                  fontSize: "1rem"
-                }}>
-                  <FaDroplet style={{ color: RED, fontSize: "1.2rem" }} />
-                  <span>HRBMS</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Header */}
-          <div style={{ marginBottom: isMobile ? 24 : 32, display:"flex", justifyContent:"space-between", alignItems: isMobile ? "flex-start" : "center", flexDirection: isMobile ? "column" : "row", gap: isMobile ? 16 : 0 }}>
-            <div>
-              <h1 style={{ fontSize: isMobile ? "1.5rem" : "1.8rem", fontWeight:800, color:NAVY2, margin:"0 0 8px 0" }}>
-                My Blood Requests
-              </h1>
-              <p style={{ color:SLATE_L, fontSize: isMobile ? "0.9rem" : "1rem", margin:0 }}>
-                Manage your blood requests
-              </p>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 14, width: isMobile ? "100%" : "auto", justifyContent: isMobile ? "space-between" : "flex-end" }}>
-              {!isMobile && <NotificationBell />}
-              <button
-                onClick={() => setShowCreateModal(true)}
-                style={{
-                  background:RED,
-                  color:WHITE,
-                  border:"none",
-                  padding: isMobile ? "12px 20px" : "12px 24px",
-                  borderRadius:8,
-                  fontSize: isMobile ? "0.9rem" : "0.95rem",
-                  fontWeight:600,
-                  cursor:"pointer",
-                  display:"flex",
-                  alignItems:"center",
-                  gap:8,
-                  width: isMobile ? "100%" : "auto",
-                  justifyContent: "center"
-                }}
-              >
-                <FaPlus /> Create Request
-              </button>
-            </div>
-          </div>
-
-          {/* Content */}
-          <div style={{ padding:"0", width:"100%", overflowX:"hidden" }}>
-          {/* Stats */}
-          <div style={{ display:"grid", gridTemplateColumns: isMobile ? "repeat(2, 1fr)" : isTablet ? "repeat(2, 1fr)" : "repeat(4, 1fr)", gap: isMobile ? 16 : 20, marginBottom:32 }}>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              style={{ background:WHITE, borderRadius:12, border:`1px solid ${BORDER}`, padding: isMobile ? "16px" : "20px", display:"flex", alignItems:"center", gap: isMobile ? 12 : 16 }}
-            >
-              <div style={{ width: isMobile ? 40 : 48, height: isMobile ? 40 : 48, borderRadius:12, background:`${RED}15`, display:"flex", alignItems:"center", justifyContent:"center", color:RED, fontSize: isMobile ? "1.1rem" : "1.3rem" }}>
-                <FaHeartPulse />
-              </div>
-              <div>
-                <div style={{ fontSize: isMobile ? "1.5rem" : "1.8rem", fontWeight:800, color:NAVY2, lineHeight:1 }}>{requests.length}</div>
-                <div style={{ fontSize: isMobile ? "0.75rem" : "0.85rem", color:SLATE_L, fontWeight:500 }}>Total Requests</div>
-              </div>
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              style={{ background:WHITE, borderRadius:12, border:`1px solid ${BORDER}`, padding: isMobile ? "16px" : "20px", display:"flex", alignItems:"center", gap: isMobile ? 12 : 16 }}
-            >
-              <div style={{ width: isMobile ? 40 : 48, height: isMobile ? 40 : 48, borderRadius:12, background:`${"#16A34A"}15`, display:"flex", alignItems:"center", justifyContent:"center", color:"#16A34A", fontSize: isMobile ? "1.1rem" : "1.3rem" }}>
-                <FaDroplet />
-              </div>
-              <div>
-                <div style={{ fontSize: isMobile ? "1.5rem" : "1.8rem", fontWeight:800, color:NAVY2, lineHeight:1 }}>{requests.filter(r => r.status === "Completed").length}</div>
-                <div style={{ fontSize: isMobile ? "0.75rem" : "0.85rem", color:SLATE_L, fontWeight:500 }}>Completed</div>
-              </div>
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              style={{ background:WHITE, borderRadius:12, border:`1px solid ${BORDER}`, padding: isMobile ? "16px" : "20px", display:"flex", alignItems:"center", gap: isMobile ? 12 : 16 }}
-            >
-              <div style={{ width: isMobile ? 40 : 48, height: isMobile ? 40 : 48, borderRadius:12, background:`${"#F59E0B"}15`, display:"flex", alignItems:"center", justifyContent:"center", color:"#F59E0B", fontSize: isMobile ? "1.1rem" : "1.3rem" }}>
-                <FaDroplet />
-              </div>
-              <div>
-                <div style={{ fontSize: isMobile ? "1.5rem" : "1.8rem", fontWeight:800, color:NAVY2, lineHeight:1 }}>{requests.filter(r => r.status === "Pending" || r.status === "Under Verification" || r.status === "Forwarded").length}</div>
-                <div style={{ fontSize: isMobile ? "0.75rem" : "0.85rem", color:SLATE_L, fontWeight:500 }}>In Progress</div>
-              </div>
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 }}
-              style={{ background:WHITE, borderRadius:12, border:`1px solid ${BORDER}`, padding: isMobile ? "16px" : "20px", display:"flex", alignItems:"center", gap: isMobile ? 12 : 16 }}
-            >
-              <div style={{ width: isMobile ? 40 : 48, height: isMobile ? 40 : 48, borderRadius:12, background:`${"#2563EB"}15`, display:"flex", alignItems:"center", justifyContent:"center", color:"#2563EB", fontSize: isMobile ? "1.1rem" : "1.3rem" }}>
-                <FaDroplet />
-              </div>
-              <div>
-                <div style={{ fontSize: isMobile ? "1.5rem" : "1.8rem", fontWeight:800, color:NAVY2, lineHeight:1 }}>{requests.reduce((sum, r) => sum + r.units, 0)}</div>
-                <div style={{ fontSize: isMobile ? "0.75rem" : "0.85rem", color:SLATE_L, fontWeight:500 }}>Total Units</div>
-              </div>
-            </motion.div>
-          </div>
-
-          {/* Requests Table */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-            style={{ background:WHITE, borderRadius:12, border:`1px solid ${BORDER}`, overflow:"hidden" }}
-          >
-            <div style={{ padding: isMobile ? "16px 20px" : "20px 24px", borderBottom:`1px solid ${BORDER}`, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-              <h2 style={{ fontSize: isMobile ? "1rem" : "1.1rem", fontWeight:700, color:NAVY2, margin:0 }}>All Requests</h2>
-            </div>
             {requests.length === 0 ? (
               <div style={{ textAlign:"center", padding: isMobile ? "40px 20px" : "60px 20px", color:SLATE_L }}>
                 <FaHeartPulse style={{ fontSize: isMobile ? "2.5rem" : "3rem", marginBottom:16, opacity:0.3 }} />
@@ -1043,22 +858,22 @@ function PatientBloodRequests() {
                     ))}
                   </div>
                 ) : (
-                  <div style={{ overflowX:"auto", width:"100%" }}>
-                    <table style={{ width:"100%", borderCollapse:"collapse", minWidth:"900px" }}>
+                  <div className="pt-table-wrap">
+                    <table className="pt-table" style={{ minWidth:"900px" }}>
                       <thead>
-                        <tr style={{ background:SMOKE, borderBottom:`1px solid ${BORDER}` }}>
-                          <th style={{ padding:"16px 24px", textAlign:"left", fontSize:"0.8rem", fontWeight:600, color:SLATE_L, textTransform:"uppercase", letterSpacing:"0.05em" }}>Request ID</th>
-                          <th style={{ padding:"16px 24px", textAlign:"left", fontSize:"0.8rem", fontWeight:600, color:SLATE_L, textTransform:"uppercase", letterSpacing:"0.05em" }}>Blood Group</th>
-                          <th style={{ padding:"16px 24px", textAlign:"left", fontSize:"0.8rem", fontWeight:600, color:SLATE_L, textTransform:"uppercase", letterSpacing:"0.05em" }}>Units</th>
-                          <th style={{ padding:"16px 24px", textAlign:"left", fontSize:"0.8rem", fontWeight:600, color:SLATE_L, textTransform:"uppercase", letterSpacing:"0.05em" }}>Hospital</th>
-                          <th style={{ padding:"16px 24px", textAlign:"left", fontSize:"0.8rem", fontWeight:600, color:SLATE_L, textTransform:"uppercase", letterSpacing:"0.05em" }}>State</th>
-                          <th style={{ padding:"16px 24px", textAlign:"left", fontSize:"0.8rem", fontWeight:600, color:SLATE_L, textTransform:"uppercase", letterSpacing:"0.05em" }}>City</th>
-                          <th style={{ padding:"16px 24px", textAlign:"left", fontSize:"0.8rem", fontWeight:600, color:SLATE_L, textTransform:"uppercase", letterSpacing:"0.05em" }}>Date</th>
-                          <th style={{ padding:"16px 24px", textAlign:"left", fontSize:"0.8rem", fontWeight:600, color:SLATE_L, textTransform:"uppercase", letterSpacing:"0.05em" }}>Completed Date</th>
-                          <th style={{ padding:"16px 24px", textAlign:"left", fontSize:"0.8rem", fontWeight:600, color:SLATE_L, textTransform:"uppercase", letterSpacing:"0.05em" }}>Urgency</th>
-                          <th style={{ padding:"16px 24px", textAlign:"left", fontSize:"0.8rem", fontWeight:600, color:SLATE_L, textTransform:"uppercase", letterSpacing:"0.05em" }}>Status</th>
-                          <th style={{ padding:"16px 24px", textAlign:"left", fontSize:"0.8rem", fontWeight:600, color:SLATE_L, textTransform:"uppercase", letterSpacing:"0.05em" }}>Payment</th>
-                          <th style={{ padding:"16px 24px", textAlign:"left", fontSize:"0.8rem", fontWeight:600, color:SLATE_L, textTransform:"uppercase", letterSpacing:"0.05em" }}>Actions</th>
+                        <tr>
+                          <th>Request ID</th>
+                          <th>Blood Group</th>
+                          <th>Units</th>
+                          <th>Hospital</th>
+                          <th>State</th>
+                          <th>City</th>
+                          <th>Date</th>
+                          <th>Completed Date</th>
+                          <th>Urgency</th>
+                          <th>Status</th>
+                          <th>Payment</th>
+                          <th>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1172,8 +987,6 @@ function PatientBloodRequests() {
               </>
             )}
           </motion.div>
-        </div>
-        </div>
 
       {/* Create Request Modal */}
       <AnimatePresence>
@@ -1182,13 +995,14 @@ function PatientBloodRequests() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            style={{ position:"fixed", top:0, left:0, right:0, bottom:0, background:"rgba(0,0,0,0.5)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000 }}
+            className="pt-modal-backdrop"
           >
             <motion.div
-              initial={{ scale: 0.9, y: 20 }}
+              initial={{ scale: 0.94, y: 16 }}
               animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              style={{ background:WHITE, borderRadius:16, width:"100%", maxWidth: isMobile ? "95%" : 600, padding: isMobile ? 24 : 32, boxShadow:"0 20px 60px rgba(0,0,0,0.2)", maxHeight:"90vh", overflowY:"auto", margin: isMobile ? 16 : 0 }}
+              exit={{ scale: 0.94, y: 16 }}
+              className="pt-modal"
+              style={{ maxWidth: isMobile ? "95%" : 600 }}
             >
               <h2 style={{ fontSize: isMobile ? "1.2rem" : "1.4rem", fontWeight:800, color:NAVY2, margin:"0 0 24px 0" }}>New Blood Request</h2>
             
@@ -1327,13 +1141,14 @@ function PatientBloodRequests() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            style={{ position:"fixed", top:0, left:0, right:0, bottom:0, background:"rgba(0,0,0,0.5)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000 }}
+            className="pt-modal-backdrop"
           >
             <motion.div
-              initial={{ scale: 0.9, y: 20 }}
+              initial={{ scale: 0.94, y: 16 }}
               animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              style={{ background:WHITE, borderRadius:16, width:"100%", maxWidth: isMobile ? "95%" : 500, padding: isMobile ? 24 : 32, boxShadow:"0 20px 60px rgba(0,0,0,0.2)", margin: isMobile ? 16 : 0 }}
+              exit={{ scale: 0.94, y: 16 }}
+              className="pt-modal"
+              style={{ maxWidth: isMobile ? "95%" : 500 }}
             >
             <h2 style={{ fontSize:"1.4rem", fontWeight:800, color:NAVY2, margin:"0 0 24px 0" }}>Blood Request Details</h2>
             <div style={{ display:"flex", flexDirection:"column", gap:16 }}>
@@ -1397,13 +1212,14 @@ function PatientBloodRequests() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            style={{ position:"fixed", top:0, left:0, right:0, bottom:0, background:"rgba(0,0,0,0.5)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000 }}
+            className="pt-modal-backdrop"
           >
             <motion.div
-              initial={{ scale: 0.9, y: 20 }}
+              initial={{ scale: 0.94, y: 16 }}
               animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              style={{ background:WHITE, borderRadius:16, width:"100%", maxWidth: isMobile ? "95%" : 600, padding: isMobile ? 24 : 32, boxShadow:"0 20px 60px rgba(0,0,0,0.2)", maxHeight:"90vh", overflowY:"auto", margin: isMobile ? 16 : 0 }}
+              exit={{ scale: 0.94, y: 16 }}
+              className="pt-modal"
+              style={{ maxWidth: isMobile ? "95%" : 600 }}
             >
               <h2 style={{ fontSize: isMobile ? "1.2rem" : "1.4rem", fontWeight:800, color:NAVY2, margin:"0 0 24px 0" }}>Edit Blood Request</h2>
             
@@ -1539,13 +1355,14 @@ function PatientBloodRequests() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            style={{ position:"fixed", top:0, left:0, right:0, bottom:0, background:"rgba(0,0,0,0.6)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:2000 }}
+            className="pt-modal-backdrop"
           >
             <motion.div
-              initial={{ scale: 0.9, y: 20 }}
+              initial={{ scale: 0.94, y: 16 }}
               animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              style={{ background:WHITE, borderRadius:16, width:"100%", maxWidth: isMobile ? "95%" : 450, padding: isMobile ? 24 : 32, boxShadow:"0 20px 60px rgba(0,0,0,0.3)", textAlign:"center", margin: isMobile ? 16 : 0 }}
+              exit={{ scale: 0.94, y: 16 }}
+              className="pt-modal"
+              style={{ maxWidth: isMobile ? "95%" : 450, textAlign:"center" }}
             >
             <div style={{ width:80, height:80, borderRadius:"50%", background:`${RED}15`, display:"flex", alignItems:"center", justifyContent:"center", color:RED, fontSize:"2.5rem", margin:"0 auto 20px" }}>
               <FaCircleCheck />
@@ -1613,13 +1430,14 @@ function PatientBloodRequests() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            style={{ position:"fixed", top:0, left:0, right:0, bottom:0, background:"rgba(0,0,0,0.5)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000 }}
+            className="pt-modal-backdrop"
           >
             <motion.div
-              initial={{ scale: 0.9, y: 20 }}
+              initial={{ scale: 0.94, y: 16 }}
               animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              style={{ background:WHITE, borderRadius:16, width:"100%", maxWidth: isMobile ? "95%" : 500, padding: isMobile ? 24 : 32, boxShadow:"0 20px 60px rgba(0,0,0,0.2)", maxHeight:"90vh", overflowY:"auto", margin: isMobile ? 16 : 0 }}
+              exit={{ scale: 0.94, y: 16 }}
+              className="pt-modal"
+              style={{ maxWidth: isMobile ? "95%" : 500 }}
             >
             <h2 style={{ fontSize: isMobile ? "1.2rem" : "1.4rem", fontWeight:800, color:NAVY2, margin:"0 0 8px 0" }}>Payment for Blood Delivery</h2>
             <p style={{ fontSize: isMobile ? "0.85rem" : "0.9rem", color:SLATE_L, marginBottom:24 }}>Complete payment for home delivery of blood units</p>
@@ -1645,13 +1463,14 @@ function PatientBloodRequests() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            style={{ position:"fixed", top:0, left:0, right:0, bottom:0, background:"rgba(0,0,0,0.5)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000 }}
+            className="pt-modal-backdrop"
           >
             <motion.div
-              initial={{ scale: 0.9, y: 20 }}
+              initial={{ scale: 0.94, y: 16 }}
               animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              style={{ background:WHITE, borderRadius:16, width:"100%", maxWidth: isMobile ? "95%" : 550, padding: isMobile ? 24 : 32, boxShadow:"0 20px 60px rgba(0,0,0,0.2)", maxHeight:"90vh", overflowY:"auto", margin: isMobile ? 16 : 0 }}
+              exit={{ scale: 0.94, y: 16 }}
+              className="pt-modal"
+              style={{ maxWidth: isMobile ? "95%" : 550 }}
             >
               <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:24 }}>
                 <h2 style={{ fontSize: isMobile ? "1.2rem" : "1.4rem", fontWeight:800, color:NAVY2, margin:0 }}>Payment Receipt</h2>
@@ -1768,8 +1587,7 @@ function PatientBloodRequests() {
           </motion.div>
         )}
       </AnimatePresence>
-      </main>
-    </div>
+    </PatientLayout>
   );
 }
 

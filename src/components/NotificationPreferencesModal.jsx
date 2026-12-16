@@ -3,8 +3,8 @@ import { FaXmark, FaCheck, FaGear, FaEnvelope, FaBell, FaVolumeHigh, FaHeartPuls
 import { useUser } from "@clerk/clerk-react";
 import { apiFetch } from "../utils/apiConfig";
 
-const RED = "#C41230";
-const NAVY = "#0F172A";
+const RED = "#1769AA";
+const NAVY = "#102A43";
 const SLATE = "#334155";
 const BORDER = "#E2E8F0";
 const SMOKE = "#F8FAFC";

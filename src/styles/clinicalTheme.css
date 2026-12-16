@@ -1,0 +1,215 @@
+/* ==========================================================================
+   MODERN CLINICAL INTELLIGENCE — GLOBAL HEALTHCARE DESIGN SYSTEM
+   Centralized tokens for colors, typography, spacing, radius, elevation,
+   motion, and z-index layers across HRBMS / HemoCare.
+   ========================================================================== */
+
+:root {
+  /* ---- Primary Healthcare Palette ---- */
+  --med-blue: #1769AA;
+  --med-blue-hover: #12588F;
+  --med-blue-deep: #124A78;
+  --med-blue-soft: #EFF6FF;
+  --med-blue-tint: rgba(23, 105, 170, 0.1);
+
+  --med-teal: #16A6A1;
+  --med-teal-hover: #118783;
+  --med-teal-soft: #E6F7F6;
+
+  /* ---- Neutral Surfaces & Borders ---- */
+  --surface-white: #FFFFFF;
+  --app-bg: #F5F9FD;
+  --app-bg-secondary: #EEF4F9;
+  --border-subtle: #E5EAF0;
+  --border-strong: #CBD5E1;
+
+  /* ---- Typography Colors ---- */
+  --text-strong: #102A43;
+  --text-main: #243447;
+  --text-secondary: #64748B;
+  --text-muted: #718096;
+
+  /* ---- Semantic Palette ---- */
+  --status-success: #16803D;
+  --status-success-bg: #ECFDF3;
+  --status-success-border: #BBF7D0;
+
+  --status-warning: #B45309;
+  --status-warning-bg: #FFFBEB;
+  --status-warning-border: #FDE68A;
+
+  /* Emergency red reserved strictly for critical shortages, emergencies, destructive actions, and alerts */
+  --status-emergency: #DC3545;
+  --status-emergency-hover: #B91C1C;
+  --status-emergency-bg: #FFF1F2;
+  --status-emergency-border: #FECDD3;
+
+  --status-info: #1769AA;
+  --status-info-bg: #EFF6FF;
+  --status-info-border: #BFDBFE;
+
+  --status-disabled: #94A3B8;
+
+  /* ---- Blood-Group Accent Chips (accessible clinical differentiation) ---- */
+  --blood-a-pos: #1769AA;
+  --blood-a-neg: #124A78;
+  --blood-b-pos: #16A6A1;
+  --blood-b-neg: #0F766E;
+  --blood-ab-pos: #6D28D9;
+  --blood-ab-neg: #5B21B6;
+  --blood-o-pos: #B45309;
+  --blood-o-neg: #DC3545;
+
+  /* ---- Typography System ---- */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* ---- Spacing Scale (4px base) ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  /* ---- Border Radius ---- */
+  --radius-control: 8px;
+  --radius-control-lg: 10px;
+  --radius-card: 12px;
+  --radius-card-lg: 16px;
+  --radius-feature: 20px;
+  --radius-modal: 16px;
+  --radius-pill: 9999px;
+
+  /* ---- Subtle Clinical Shadows ---- */
+  --shadow-xs: 0 1px 2px rgba(16, 42, 67, 0.04);
+  --shadow-sm: 0 2px 6px rgba(16, 42, 67, 0.05), 0 1px 2px rgba(16, 42, 67, 0.04);
+  --shadow-md: 0 6px 18px rgba(16, 42, 67, 0.07), 0 2px 6px rgba(16, 42, 67, 0.04);
+  --shadow-lg: 0 14px 34px rgba(16, 42, 67, 0.09), 0 4px 12px rgba(16, 42, 67, 0.05);
+  --shadow-focus: 0 0 0 3px rgba(23, 105, 170, 0.22);
+
+  /* ---- Motion ---- */
+  --ease-clinical: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 150ms;
+  --dur-normal: 220ms;
+
+  /* ---- Layout & Z-Index ---- */
+  --sidebar-width: 252px;
+  --sidebar-collapsed-width: 72px;
+  --topbar-height: 68px;
+  --container-max: 1240px;
+  --z-base: 1;
+  --z-sticky: 100;
+  --z-sidebar: 200;
+  --z-dropdown: 300;
+  --z-modal: 1000;
+  --z-toast: 1200;
+}
+
+/* Base reset & accessibility */
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background-color: var(--app-bg);
+  color: var(--text-main);
+  line-height: 1.55;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  color: var(--text-strong);
+  letter-spacing: -0.015em;
+}
+
+a {
+  color: var(--med-blue);
+}
+
+:focus-visible {
+  outline: 2px solid var(--med-blue);
+  outline-offset: 2px;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--app-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: var(--radius-pill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Shared Clinical Animations */
+@keyframes clinicalSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes clinicalFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes clinicalShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.clinical-skeleton {
+  background: linear-gradient(90deg, #EEF4F9 25%, #E2EBF4 50%, #EEF4F9 75%);
+  background-size: 200% 100%;
+  animation: clinicalShimmer 1.4s ease-in-out infinite;
+  border-radius: var(--radius-control);
+}
+
+/* Skip to main content accessibility link */
+.skip-to-content {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 2000;
+  background: var(--med-blue);
+  color: #FFFFFF;
+  padding: 10px 16px;
+  border-radius: var(--radius-control);
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.skip-to-content:focus {
+  left: 12px;
+}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { useUser, SignOutButton } from "@clerk/clerk-react";
+import { useUser } from "@clerk/clerk-react";
 import { useNavigate, useLocation } from "react-router-dom";
+import DonorLayout from "./DonorLayout";
 import {
   FaBell, FaCheck, FaTrash, FaCalendar, FaDroplet,
   FaAward, FaTriangleExclamation, FaCircleInfo, FaCheckDouble,
@@ -13,16 +14,14 @@ import { useNotification } from "../../contexts/NotificationContext";
 import NotificationPreferencesModal from "../../components/NotificationPreferencesModal";
 
 const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
-const RED = "#C41230";
-const NAVY = "#0F172A";
-const NAVY2 = "#1E293B";
-const SLATE = "#334155";
+const RED = "#1769AA";
+const NAVY = "#FFFFFF";
+const NAVY2 = "#102A43";
+const SLATE = "#243447";
 const SLATE_L = "#64748B";
-const BORDER = "#E2E8F0";
-const SMOKE = "#F8FAFC";
+const BORDER = "#E5EAF0";
+const SMOKE = "#F5F9FD";
 const WHITE = "#FFFFFF";
-const SIDEBAR_W = 260;
-const SIDEBAR_COL = NAVY;
 
 export default function DonorNotifications() {
   const { user } = useUser();
@@ -98,7 +97,7 @@ export default function DonorNotifications() {
     } catch (e) {}
   };
 
-  const w = sidebarCollapsed ? 68 : SIDEBAR_W;
+  const w = sidebarCollapsed ? 68 : 260;
 
   const content = (
     <div style={{ fontFamily: FONT, padding: isStandalone ? "24px 32px" : "24px 0", maxWidth: isStandalone ? "100%" : 1000, margin: "0 auto", width: "100%" }}>
@@ -402,126 +401,14 @@ export default function DonorNotifications() {
 
   if (isStandalone) {
     return (
-      <div style={{ display: "flex", minHeight: "100vh", fontFamily: FONT, background: SMOKE }}>
-        {/* Sidebar */}
-        <aside
-          style={{
-            width: w,
-            minHeight: "100vh",
-            background: SIDEBAR_COL,
-            position: "fixed",
-            top: 0,
-            left: 0,
-            zIndex: 1000,
-            display: "flex",
-            flexDirection: "column",
-            transition: "width 0.3s ease",
-            overflowX: "hidden",
-            color: WHITE
-          }}
-        >
-          <div
-            style={{
-              height: 64,
-              borderBottom: "1px solid rgba(255,255,255,0.1)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              padding: sidebarCollapsed ? "0 16px" : "0 24px",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                color: WHITE,
-                fontWeight: 700,
-                fontSize: "1.1rem",
-              }}
-            >
-              <FaDroplet style={{ color: RED, fontSize: "1.4rem" }} />
-              {!sidebarCollapsed && <span>Donor Portal</span>}
-            </div>
-            <button
-              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              style={{
-                background: "none",
-                border: "none",
-                color: WHITE,
-                cursor: "pointer",
-                padding: 4,
-                borderRadius: 4,
-              }}
-            >
-              <FaBars />
-            </button>
-          </div>
-
-          <nav style={{ flex: 1, padding: "16px 12px", overflowY: "auto" }}>
-            {donorNav.map((item) => {
-              const isActive = item.key === "notifications";
-              return (
-                <button
-                  key={item.key}
-                  onClick={() => navigate(item.path)}
-                  style={{
-                    width: "100%",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 12,
-                    padding: "12px 16px",
-                    borderRadius: 8,
-                    border: "none",
-                    background: isActive ? RED : "transparent",
-                    color: WHITE,
-                    cursor: "pointer",
-                    marginBottom: 4,
-                    fontSize: "0.9rem",
-                    fontWeight: isActive ? 700 : 500,
-                    textAlign: "left"
-                  }}
-                  onMouseEnter={e => { if (!isActive) e.currentTarget.style.background = "rgba(255,255,255,0.08)"; }}
-                  onMouseLeave={e => { if (!isActive) e.currentTarget.style.background = "transparent"; }}
-                >
-                  <span style={{ fontSize: "1.1rem", minWidth: 20 }}>{item.icon}</span>
-                  {!sidebarCollapsed && <span>{item.label}</span>}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div style={{ padding: "16px 12px", borderTop: "1px solid rgba(255,255,255,0.1)" }}>
-            <SignOutButton>
-              <button
-                style={{
-                  width: "100%",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                  padding: "12px 16px",
-                  borderRadius: 8,
-                  border: "none",
-                  background: "transparent",
-                  color: WHITE,
-                  cursor: "pointer",
-                  fontSize: "0.9rem"
-                }}
-                onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.08)"}
-                onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-              >
-                <span style={{ fontSize: "1.1rem", minWidth: 20 }}><FaRightFromBracket /></span>
-                {!sidebarCollapsed && <span>Logout</span>}
-              </button>
-            </SignOutButton>
-          </div>
-        </aside>
-
-        {/* Main Content Area */}
-        <main style={{ marginLeft: w, flex: 1, minHeight: "100vh", display: "flex", flexDirection: "column", transition: "margin-left 0.3s" }}>
-          {content}
-        </main>
-      </div>
+      <DonorLayout
+        active="notifications"
+        onSelectNav={(item) => navigate(item.path)}
+        title="Notifications"
+        subtitle="Stay updated on blood drives, eligibility, and appointment updates"
+      >
+        {content}
+      </DonorLayout>
     );
   }
 

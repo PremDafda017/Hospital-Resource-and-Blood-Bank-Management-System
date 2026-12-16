@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { useUser, SignOutButton } from "@clerk/clerk-react";
+import { useUser } from "@clerk/clerk-react";
 import { useNavigate } from "react-router-dom";
-import NotificationBell from "../../components/NotificationBell";
+import HospitalStaffLayout, { HospitalStaffLoader } from "./HospitalStaffLayout";
 import {
   FaHeartPulse,
   FaFileMedical,
@@ -24,28 +24,26 @@ import {
 } from "react-icons/fa6";
 
 const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
-const RED = "#C41230";
-const RED_DK = "#8B0000";
-const RED_GL = "rgba(196,18,48,0.12)";
-const NAVY = "#0F172A";
-const NAVY2 = "#1E293B";
-const SLATE = "#334155";
+const RED = "#1769AA";
+const RED_DK = "#12588F";
+const RED_GL = "rgba(23,105,170,0.12)";
+const NAVY = "#FFFFFF";
+const NAVY2 = "#102A43";
+const SLATE = "#243447";
 const SLATE_L = "#64748B";
-const BORDER = "#E2E8F0";
-const SMOKE = "#F8FAFC";
+const BORDER = "#E5EAF0";
+const SMOKE = "#F5F9FD";
 const WHITE = "#FFFFFF";
-const SIDEBAR_W = 260;
-const SIDEBAR_COL = NAVY;
 
 const BG_COLOR = {
-  "A+": "#16A34A",
-  "A-": "#15803D",
-  "B+": "#2563EB",
-  "B-": "#1D4ED8",
-  "AB+": "#7C3AED",
-  "AB-": "#6D28D9",
-  "O+": RED,
-  "O-": RED_DK
+  "A+": "#1769AA",
+  "A-": "#124A78",
+  "B+": "#16A6A1",
+  "B-": "#0F766E",
+  "AB+": "#6D28D9",
+  "AB-": "#5B21B6",
+  "O+": "#B45309",
+  "O-": "#DC3545"
 };
 
 function HospitalBloodInventory() {
@@ -76,7 +74,7 @@ function HospitalBloodInventory() {
     // Clerk will handle the sign out via SignOutButton
   };
 
-  const w = sidebarCollapsed ? 68 : SIDEBAR_W;
+  const w = sidebarCollapsed ? 68 : 260;
 
   useEffect(() => {
     // Load blood inventory from localStorage or API
@@ -164,199 +162,65 @@ function HospitalBloodInventory() {
   );
 
   if (loading) {
-    return (
-      <div style={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        minHeight: "100vh",
-        background: SMOKE,
-      }}>
-        <div style={{ textAlign: "center" }}>
-          <div style={{
-            width: 48,
-            height: 48,
-            border: "3px solid #E2E8F0",
-            borderTopColor: RED,
-            borderRadius: "50%",
-            animation: "spin 1s linear infinite",
-            margin: "0 auto 16px",
-          }} />
-          <p style={{ color: SLATE_L, fontSize: "0.9rem" }}>Loading blood inventory...</p>
-        </div>
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-      </div>
-    );
+    return <HospitalStaffLoader message="Loading blood inventory..." />;
   }
 
   return (
-    <div style={{ fontFamily: FONT, background: SMOKE, minHeight: "100vh", display: "flex" }}>
-      {/* Sidebar */}
-      <aside style={{
-        width:w, minHeight:"100vh", background:SIDEBAR_COL,
-        position:"fixed", top:0, left:0, zIndex:200,
-        display:"flex", flexDirection:"column",
-        transition:"width 0.3s ease"
-      }}>
-        <div style={{
-          height:64, borderBottom:`1px solid rgba(255,255,255,0.1)`,
-          display:"flex", alignItems:"center", justifyContent:"space-between",
-          padding: sidebarCollapsed ? "0 16px" : "0 24px"
-        }}>
+    <HospitalStaffLayout
+      active="hospital-blood-inventory"
+      title="Hospital Blood Inventory"
+      subtitle="View and filter available blood units and expiry status"
+      headerActions={
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
           <div style={{
-            display:"flex", alignItems:"center", gap:12,
-            color:WHITE, fontWeight:700, fontSize:"1.1rem"
+            background: WHITE,
+            border: `1px solid ${BORDER}`,
+            borderRadius: 9,
+            padding: "8px 14px",
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
           }}>
-            <FaDroplet style={{ color:RED, fontSize:"1.4rem" }} />
-            {!sidebarCollapsed && <span>Hospital Staff</span>}
+            <FaMagnifyingGlass style={{ color: SLATE_L }} />
+            <input
+              type="text"
+              placeholder="Search inventory..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Search blood inventory"
+              style={{ border: "none", outline: "none", fontSize: "0.88rem", width: 170, color: SLATE, background: "transparent" }}
+            />
           </div>
-          <button onClick={() => setSidebarCollapsed(!sidebarCollapsed)} style={{
-            background:"none", border:"none", color:WHITE,
-            cursor:"pointer", padding:4, borderRadius:4
-          }}>
-            <FaBars />
-          </button>
+          <select
+            value={filterBloodGroup}
+            onChange={(e) => setFilterBloodGroup(e.target.value)}
+            aria-label="Filter by blood group"
+            style={{ background: WHITE, border: `1px solid ${BORDER}`, borderRadius: 9, padding: "8px 12px", fontSize: "0.88rem", color: NAVY2, cursor: "pointer" }}
+          >
+            <option value="All">All Blood Groups</option>
+            <option value="A+">A+</option>
+            <option value="A-">A-</option>
+            <option value="B+">B+</option>
+            <option value="B-">B-</option>
+            <option value="AB+">AB+</option>
+            <option value="AB-">AB-</option>
+            <option value="O+">O+</option>
+            <option value="O-">O-</option>
+          </select>
+          <select
+            value={filterStockStatus}
+            onChange={(e) => setFilterStockStatus(e.target.value)}
+            aria-label="Filter by stock status"
+            style={{ background: WHITE, border: `1px solid ${BORDER}`, borderRadius: 9, padding: "8px 12px", fontSize: "0.88rem", color: NAVY2, cursor: "pointer" }}
+          >
+            <option value="All">All Stock Status</option>
+            <option value="Critical">Critical (≤5 units)</option>
+            <option value="Low Stock">Low Stock (≤10 units)</option>
+            <option value="In Stock">In Stock (&gt;10 units)</option>
+          </select>
         </div>
-
-        <nav style={{ flex:1, padding:"16px 12px", overflowY:"auto" }}>
-          {nav.map((item) => (
-            <button
-              key={item.key}
-              onClick={() => navigate(item.path)}
-              style={{
-                width:"100%",
-                display:"flex",
-                alignItems:"center",
-                gap:12,
-                padding:"12px 16px",
-                borderRadius:8,
-                border:"none",
-                background: active === item.key ? RED : "transparent",
-                color:WHITE,
-                cursor:"pointer",
-                marginBottom:4,
-                transition:"all 0.2s",
-                fontSize: "0.9rem"
-              }}
-              onMouseEnter={e => {
-                if (active !== item.key) e.currentTarget.style.background = "rgba(255,255,255,0.1)";
-              }}
-              onMouseLeave={e => {
-                if (active !== item.key) e.currentTarget.style.background = "transparent";
-              }}
-            >
-              <span style={{ fontSize:"1.1rem", minWidth:20 }}>{item.icon}</span>
-              {!sidebarCollapsed && <span>{item.label}</span>}
-            </button>
-          ))}
-        </nav>
-
-        <div style={{ padding:"16px 12px", borderTop:`1px solid rgba(255,255,255,0.1)` }}>
-          <SignOutButton>
-            <button style={{
-              width:"100%",
-              display:"flex",
-              alignItems:"center",
-              gap:12,
-              padding:"12px 16px",
-              borderRadius:8,
-              border:"none",
-              background:"transparent",
-              color:WHITE,
-              cursor:"pointer",
-              transition:"all 0.2s",
-              fontSize: "0.9rem"
-            }}
-            onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.1)"}
-            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-            >
-              <span style={{ fontSize:"1.1rem", minWidth:20 }}><FaRightFromBracket /></span>
-              {!sidebarCollapsed && <span>Logout</span>}
-            </button>
-          </SignOutButton>
-        </div>
-      </aside>
-
-      {/* Main Content */}
-      <main style={{ marginLeft:w, flex:1, minHeight:"100vh" }}>
-        <div style={{ padding:"24px 32px" }}>
-          <div style={{ marginBottom:32, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-            <div>
-              <h1 style={{ fontSize:"1.8rem", fontWeight:800, color:NAVY2, margin:"0 0 8px 0" }}>
-                Hospital Blood Inventory
-              </h1>
-              <p style={{ color:SLATE_L, fontSize:"1rem", margin:0 }}>
-                View and manage blood inventory
-              </p>
-            </div>
-            <div style={{ display:"flex", gap:12, alignItems:"center" }}>
-              <NotificationBell />
-              <div style={{
-                background:WHITE,
-                border:`1px solid ${BORDER}`,
-                borderRadius:8,
-                padding:"8px 16px",
-                display:"flex",
-                alignItems:"center",
-                gap:8
-              }}>
-                <FaMagnifyingGlass style={{ color:SLATE_L }} />
-                <input
-                  type="text"
-                  placeholder="Search inventory..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  style={{
-                    border:"none",
-                    outline:"none",
-                    fontSize:"0.9rem",
-                    width:200
-                  }}
-                />
-              </div>
-              <select
-                value={filterBloodGroup}
-                onChange={(e) => setFilterBloodGroup(e.target.value)}
-                style={{
-                  background:WHITE,
-                  border:`1px solid ${BORDER}`,
-                  borderRadius:8,
-                  padding:"8px 16px",
-                  fontSize:"0.9rem",
-                  color:NAVY2,
-                  cursor:"pointer"
-                }}
-              >
-                <option value="All">All Blood Groups</option>
-                <option value="A+">A+</option>
-                <option value="A-">A-</option>
-                <option value="B+">B+</option>
-                <option value="B-">B-</option>
-                <option value="AB+">AB+</option>
-                <option value="AB-">AB-</option>
-                <option value="O+">O+</option>
-                <option value="O-">O-</option>
-              </select>
-              <select
-                value={filterStockStatus}
-                onChange={(e) => setFilterStockStatus(e.target.value)}
-                style={{
-                  background:WHITE,
-                  border:`1px solid ${BORDER}`,
-                  borderRadius:8,
-                  padding:"8px 16px",
-                  fontSize:"0.9rem",
-                  color:NAVY2,
-                  cursor:"pointer"
-                }}
-              >
-                <option value="All">All Stock Status</option>
-                <option value="Critical">Critical (≤5 units)</option>
-                <option value="Low Stock">Low Stock (≤10 units)</option>
-                <option value="In Stock">In Stock (10 units)</option>
-              </select>
-            </div>
-          </div>
+      }
+    >
 
           {/* Inventory Table */}
           <div style={{ background:WHITE, borderRadius:12, border:`1px solid ${BORDER}`, overflow:"hidden" }}>
@@ -425,9 +289,7 @@ function HospitalBloodInventory() {
               </div>
             )}
           </div>
-        </div>
-      </main>
-    </div>
+    </HospitalStaffLayout>
   );
 }
 

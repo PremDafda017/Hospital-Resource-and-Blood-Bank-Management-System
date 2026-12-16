@@ -1,0 +1,12 @@
+@import url('../../components/clinical/ClinicalLayout.css');
+
+/* Hospital Staff portal overrides & shared utility classes */
+.hs-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}

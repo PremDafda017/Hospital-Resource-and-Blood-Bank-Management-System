@@ -32,10 +32,11 @@ import {
 import { useNotification } from "../../contexts/NotificationContext";
 import NotificationBell from "../../components/NotificationBell";
 import { patientProfileService } from "../../services/patientProfileService";
+import PatientLayout, { PatientLoader } from "./PatientLayout";
 
 const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
-const RED = "#C41230";
-const RED_DK = "#8B0000";
+const RED = "#1769AA";
+const RED_DK = "#124A78";
 const NAVY = "#0F172A";
 const NAVY2 = "#1E293B";
 const SLATE = "#334155";
@@ -396,159 +397,45 @@ function PatientProfile() {
   );
 
   if (loading) {
-    return (
-      <div style={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        minHeight: "100vh",
-        background: SMOKE,
-      }}>
-        <div style={{ textAlign: "center" }}>
-          <div style={{
-            width: 48,
-            height: 48,
-            border: "3px solid #E2E8F0",
-            borderTopColor: RED,
-            borderRadius: "50%",
-            animation: "spin 1s linear infinite",
-            margin: "0 auto 16px",
-          }} />
-          <p style={{ color: SLATE_L, fontSize: "0.9rem" }}>Loading your profile data...</p>
-        </div>
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-      </div>
-    );
+    return <PatientLoader message="Loading your profile data..." />;
   }
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh", fontFamily: FONT }}>
-      {/* Sidebar */}
-      <aside style={{
-        width: w, background: SIDEBAR_COL, color: WHITE,
-        display: "flex", flexDirection: "column", transition: "width 0.3s ease",
-        position: "fixed", height: "100vh", zIndex: 1000
-      }}>
-        <div style={{
-          padding: sidebarCollapsed ? "0 16px" : "0 24px",
-          height: 64, display: "flex", alignItems: "center", justifyContent: "space-between",
-          borderBottom: "1px solid rgba(255,255,255,0.1)"
-        }}>
-          <div style={{
-            display: "flex", alignItems: "center", gap: 12,
-            color: WHITE, fontWeight: 700, fontSize: "1.1rem"
-          }}>
-            <FaDroplet style={{ color: RED, fontSize: "1.4rem" }} />
-            {!sidebarCollapsed && <span>Patient Portal</span>}
-          </div>
-          <button onClick={() => setSidebarCollapsed(!sidebarCollapsed)} style={{
-            background: "none", border: "none", color: WHITE,
-            cursor: "pointer", padding: 4, borderRadius: 4
-          }}>
-            <FaBars />
-          </button>
-        </div>
-
-        <nav style={{ flex: 1, padding: "16px 12px", overflowY: "auto" }}>
-          {nav.map((item) => (
-            <button
-              key={item.key}
-              onClick={() => navigate(item.path)}
-              style={{
-                width: "100%",
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                padding: "12px 16px",
-                borderRadius: 8,
-                border: "none",
-                background: active === item.key ? RED : "transparent",
-                color: WHITE,
-                cursor: "pointer",
-                marginBottom: 4,
-                transition: "all 0.2s",
-                fontSize: "0.9rem"
-              }}
-              onMouseEnter={e => {
-                if (active !== item.key) e.currentTarget.style.background = "rgba(255,255,255,0.1)";
-              }}
-              onMouseLeave={e => {
-                if (active !== item.key) e.currentTarget.style.background = "transparent";
-              }}
-            >
-              <span style={{ fontSize: "1.1rem", minWidth: 20 }}>{item.icon}</span>
-              {!sidebarCollapsed && <span>{item.label}</span>}
-            </button>
-          ))}
-        </nav>
-
-        <div style={{ padding: "16px 12px", borderTop: "1px solid rgba(255,255,255,0.1)" }}>
-          <SignOutButton>
-            <button style={{
-              width: "100%",
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              padding: "12px 16px",
-              borderRadius: 8,
-              border: "none",
-              background: "transparent",
-              color: WHITE,
-              cursor: "pointer",
-              fontSize: "0.9rem",
-              transition: "all 0.2s"
+    <PatientLayout
+      active="profile"
+      title="Patient Medical Profile"
+      subtitle="Manage mandatory clinical identification, emergency contacts, and residential details."
+      headerActions={
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            background: isProfileComplete ? "#DCFCE7" : "#FEE2E2",
+            border: `1px solid ${isProfileComplete ? "#86EFAC" : "#FCA5A5"}`,
+            padding: "8px 14px",
+            borderRadius: 999,
+          }}
+        >
+          {isProfileComplete ? (
+            <FaCircleCheck style={{ color: "#16A34A", fontSize: "1rem" }} />
+          ) : (
+            <FaTriangleExclamation style={{ color: RED, fontSize: "1rem" }} />
+          )}
+          <span
+            style={{
+              fontSize: "0.82rem",
+              fontWeight: 800,
+              color: isProfileComplete ? "#15803D" : RED,
             }}
-            onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.1)"}
-            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-            >
-              <span style={{ fontSize: "1.1rem" }}><FaRightFromBracket /></span>
-              {!sidebarCollapsed && <span>Logout</span>}
-            </button>
-          </SignOutButton>
+          >
+            {isProfileComplete
+              ? "Profile 100% Complete"
+              : `${completenessPercent}% Complete (${missingFields.length} Missing)`}
+          </span>
         </div>
-      </aside>
-
-      {/* Main Content */}
-      <main style={{ marginLeft: w, flex: 1, minHeight: "100vh", background: SMOKE }}>
-        <div style={{ padding: "24px 32px" }}>
-          {/* Header */}
-          <div style={{ marginBottom: 24, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
-            <div>
-              <h1 style={{ fontSize: "1.8rem", fontWeight: 800, color: NAVY2, margin: "0 0 6px 0" }}>
-                Patient Medical Profile
-              </h1>
-              <p style={{ color: SLATE_L, fontSize: "0.95rem", margin: 0 }}>
-                Manage mandatory clinical identification, emergency contacts, and residential details.
-              </p>
-            </div>
-
-            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <NotificationBell />
-              {/* Profile Completeness Pill in Header */}
-              <div style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                background: isProfileComplete ? "#DCFCE7" : "#FEE2E2",
-                border: `1px solid ${isProfileComplete ? "#86EFAC" : "#FCA5A5"}`,
-                padding: "8px 16px",
-                borderRadius: 20
-              }}>
-              {isProfileComplete ? (
-                <FaCircleCheck style={{ color: "#16A34A", fontSize: "1.1rem" }} />
-              ) : (
-                <FaTriangleExclamation style={{ color: RED, fontSize: "1.1rem" }} />
-              )}
-              <span style={{
-                fontSize: "0.85rem",
-                fontWeight: 800,
-                color: isProfileComplete ? "#15803D" : RED
-              }}>
-                {isProfileComplete ? "Profile 100% Complete" : `Profile ${completenessPercent}% Complete (${missingFields.length} Mandatory Fields Missing)`}
-              </span>
-            </div>
-          </div>
-        </div>
+      }
+    >
 
           {/* ══════════════════════════════════════════════════════════
               HIGH PRIORITY MANDATORY COMPLETION ALERT BANNER
@@ -1534,9 +1421,7 @@ function PatientProfile() {
             )}
 
           </div>
-        </div>
-      </main>
-    </div>
+    </PatientLayout>
   );
 }
 

@@ -40,8 +40,8 @@
 }
 
 .loader-spinner {
-  border: 3px solid rgba(251, 113, 133, 0.3);
-  border-top: 3px solid var(--primary-color);
+  border: 3px solid #E5EAF0;
+  border-top: 3px solid #1769AA;
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }

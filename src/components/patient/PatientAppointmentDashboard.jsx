@@ -20,8 +20,8 @@ import {
 } from "react-icons/fa6";
 
 const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
-const RED = "#C41230";
-const NAVY = "#0F172A";
+const RED = "#1769AA";
+const NAVY = "#102A43";
 const NAVY2 = "#1E293B";
 const SLATE = "#334155";
 const SLATE_L = "#64748B";

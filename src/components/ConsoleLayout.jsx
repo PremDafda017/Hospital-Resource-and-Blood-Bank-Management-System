@@ -25,9 +25,9 @@ import "./ConsoleLayout.css";
 
 /* Design Tokens matching Dashboard */
 const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
-const RED = "#C41230";
-const RED_DARK = "#8B0000";
-const RED_GLOW = "rgba(196,18,48,0.15)";
+const RED = "#1769AA";
+const RED_DARK = "#124A78";
+const RED_GLOW = "rgba(23,105,170,0.15)";
 const SLATE = "#1E293B";
 const SLATE_MD = "#334155";
 const SLATE_LT = "#64748B";

@@ -16,7 +16,7 @@ import { useNotification } from "../contexts/NotificationContext";
 import { useUser } from "@clerk/clerk-react";
 import "./NotificationBell.css";
 
-const RED = "#C41230";
+const RED = "#1769AA";
 
 function timeAgo(dateString) {
   if (!dateString) return "Recently";

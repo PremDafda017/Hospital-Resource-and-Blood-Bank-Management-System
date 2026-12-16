@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import "./Login.css";
 import { useSignIn, useUser } from "@clerk/clerk-react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   FaEye,
   FaEyeSlash,
@@ -8,6 +9,13 @@ import {
   FaShieldHalved,
   FaChartLine,
   FaHospital,
+  FaEnvelope,
+  FaLock,
+  FaArrowRight,
+  FaArrowLeft,
+  FaTriangleExclamation,
+  FaHeartPulse,
+  FaCircleInfo,
 } from "react-icons/fa6";
 import { useNavigate } from "react-router-dom";
 import {
@@ -16,65 +24,20 @@ import {
   resolveUserRole,
 } from "../../utils/authUtils";
 
-const NETWORK_NODES = [
-  { id: "n1", x: 70,  y: 90,  label: "Apex General",    type: "hospital" },
-  { id: "n2", x: 230, y: 50,  label: "Riverside Bank",  type: "bank" },
-  { id: "n3", x: 360, y: 140, label: "St. Mary's",      type: "hospital" },
-  { id: "n4", x: 150, y: 220, label: "Central Lab",     type: "lab" },
-  { id: "n5", x: 320, y: 250, label: "North Clinic",    type: "hospital" },
-];
-
-const NETWORK_LINKS = [
-  ["n1", "n2"],
-  ["n2", "n3"],
-  ["n2", "n4"],
-  ["n4", "n5"],
-  ["n3", "n5"],
-];
-
-function NetworkVisualization() {
+function ClinicalRailShowcase() {
   return (
-    <svg
-      className="network-svg"
-      viewBox="0 0 420 300"
-      role="img"
-      aria-label="Live network of connected hospitals and blood banks"
-    >
-      <defs>
-        <radialGradient id="nodeGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#22D3EE" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      {NETWORK_LINKS.map(([a, b], i) => {
-        const from = NETWORK_NODES.find((n) => n.id === a);
-        const to   = NETWORK_NODES.find((n) => n.id === b);
-        return (
-          <line
-            key={i}
-            x1={from.x} y1={from.y}
-            x2={to.x}   y2={to.y}
-            className="network-link"
-            style={{ animationDelay: `${i * 0.3}s` }}
-          />
-        );
-      })}
-
-      {NETWORK_NODES.map((node, i) => (
-        <g key={node.id} className="network-node-group">
-          <circle cx={node.x} cy={node.y} r="26" fill="url(#nodeGlow)" />
-          <circle
-            cx={node.x} cy={node.y} r="6"
-            className="network-node-dot"
-            style={{ animationDelay: `${i * 0.4}s` }}
-          />
-          <text x={node.x} y={node.y - 16} className="network-node-label">
-            {node.label}
-          </text>
-        </g>
-      ))}
-    </svg>
+    <div className="rail-clinical-figure">
+      <img
+        src="/images/Smiling Doctor in Modern Clinic.png"
+        alt="Medical staff coordinating patient care and blood bank availability"
+      />
+      <div className="rail-clinical-caption">
+        <div>
+          <strong>Unified Clinical Access</strong>
+          <div>Role-verified routing across 5 portals</div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -83,7 +46,8 @@ export default function Login() {
   const { user } = useUser();
   const navigate = useNavigate();
 
-  const [showPassword, setShowPassword] = useState(false);
+  const [showPassword, setShowPassword]     = useState(false);
+  const [showForgotHint, setShowForgotHint] = useState(false);
   const [formData, setFormData]  = useState({ email: "", password: "", remember: false });
   const [loading, setLoading]    = useState(false);
   const [error, setError]        = useState("");
@@ -220,45 +184,52 @@ export default function Login() {
       {/* ── LEFT RAIL ── */}
       <div className="auth-rail">
         <div className="auth-rail-top">
-          <div className="brand-mark">
+          <button type="button" className="brand-mark" onClick={() => navigate("/")}>
             <span className="brand-icon"><FaDroplet /></span>
-            <span className="brand-name">HRBMS</span>
-          </div>
+            <div className="brand-text-group">
+              <span className="brand-name">HRBMS</span>
+              <span className="brand-tag">HemoCare Grid</span>
+            </div>
+          </button>
           <span className="rail-status">
             <span className="pulse-dot" /> Network Online
           </span>
         </div>
 
         <div className="auth-rail-mid">
+          <div className="rail-eyebrow">
+            <FaHeartPulse /> Clinical Resource Network
+          </div>
           <h1 className="rail-heading">
-            One platform.<br />Every blood drop tracked.
+            One platform.<br />
+            <span className="rail-heading-accent">Every blood drop tracked.</span>
           </h1>
           <p className="rail-sub">
             Coordinate hospitals, blood banks, and donor networks in real time — from intake to transfusion.
           </p>
-          <NetworkVisualization />
+          <ClinicalRailShowcase />
         </div>
 
         <div className="auth-rail-bottom">
           <div className="rail-metric">
-            <FaShieldHalved />
+            <span className="rail-metric-icon"><FaShieldHalved /></span>
             <div>
-              <strong>HIPAA-aligned</strong>
-              <span>Encrypted records</span>
+              <strong>Role-Based</strong>
+              <span>Verified access</span>
             </div>
           </div>
           <div className="rail-metric">
-            <FaChartLine />
+            <span className="rail-metric-icon"><FaChartLine /></span>
             <div>
-              <strong>AI demand model</strong>
-              <span>Predictive stock alerts</span>
+              <strong>Live Tracking</strong>
+              <span>Request updates</span>
             </div>
           </div>
           <div className="rail-metric">
-            <FaHospital />
+            <span className="rail-metric-icon"><FaHospital /></span>
             <div>
-              <strong>Multi-site</strong>
-              <span>Unified inventory</span>
+              <strong>Multi-Role</strong>
+              <span>5 clinical portals</span>
             </div>
           </div>
         </div>
@@ -266,17 +237,42 @@ export default function Login() {
 
       {/* ── RIGHT STAGE ── */}
       <div className="auth-stage">
-        <div className="auth-card">
+        <div className="auth-stage-topbar">
+          <button type="button" className="back-home-btn" onClick={() => navigate("/")}>
+            <FaArrowLeft /> Back to Home
+          </button>
+          <span className="stage-secure-badge">
+            <FaShieldHalved /> TLS Encrypted
+          </span>
+        </div>
+
+        <motion.div
+          className="auth-card"
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+        >
           <div className="auth-card-head">
-            <h2>Sign in</h2>
-            <p>Access your operations console</p>
+            <div className="auth-card-pill">Operations Console</div>
+            <h2>Welcome back</h2>
+            <p>Sign in with your registered credentials to access your role workspace.</p>
           </div>
 
-          {error && (
-            <div className="auth-alert" role="alert">
-              {error}
-            </div>
-          )}
+          <AnimatePresence>
+            {error && (
+              <motion.div
+                className="auth-alert"
+                role="alert"
+                initial={{ opacity: 0, y: -6, height: 0 }}
+                animate={{ opacity: 1, y: 0, height: "auto" }}
+                exit={{ opacity: 0, y: -6, height: 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                <FaTriangleExclamation className="auth-alert-icon" />
+                <span>{error}</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <form onSubmit={handleSubmit} noValidate>
             {/* Required for Clerk bot-protection / Smart CAPTCHA */}
@@ -284,25 +280,31 @@ export default function Login() {
 
             <div className="field">
               <label htmlFor="email">Email address</label>
-              <input
-                id="email"
-                type="email"
-                name="email"
-                placeholder="you@hospital.org"
-                value={formData.email}
-                onChange={handleChange}
-                autoComplete="email"
-                required
-              />
+              <div className="input-icon-wrap">
+                <FaEnvelope className="input-leading-icon" />
+                <input
+                  id="email"
+                  type="email"
+                  name="email"
+                  className="has-leading-icon"
+                  placeholder="you@hospital.org"
+                  value={formData.email}
+                  onChange={handleChange}
+                  autoComplete="email"
+                  required
+                />
+              </div>
             </div>
 
             <div className="field">
               <label htmlFor="password">Password</label>
-              <div className="field-with-action">
+              <div className="field-with-action input-icon-wrap">
+                <FaLock className="input-leading-icon" />
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
                   name="password"
+                  className="has-leading-icon has-trailing-action"
                   placeholder="Enter your password"
                   value={formData.password}
                   onChange={handleChange}
@@ -330,22 +332,51 @@ export default function Login() {
                 />
                 <span>Keep me signed in</span>
               </label>
-              <button type="button" className="link-muted">
+              <button
+                type="button"
+                className="link-muted"
+                onClick={() => setShowForgotHint((v) => !v)}
+              >
                 Forgot password?
               </button>
             </div>
 
+            <AnimatePresence>
+              {showForgotHint && (
+                <motion.div
+                  className="forgot-hint-box"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                >
+                  <FaCircleInfo style={{ marginRight: 6, color: "#2563EB", verticalAlign: "-2px" }} />
+                  Password recovery is managed through your HRBMS administrator or verified email support desk.
+                </motion.div>
+              )}
+            </AnimatePresence>
+
             <button className="btn-primary" disabled={loading || !isLoaded}>
-              {loading ? <span className="btn-spinner" /> : "Sign in"}
+              {loading ? (
+                <span className="btn-spinner" />
+              ) : (
+                <>
+                  <span>Sign in to console</span>
+                  <FaArrowRight />
+                </>
+              )}
             </button>
           </form>
 
           <div className="auth-card-foot">
             New to HRBMS?{" "}
-            <button className="link-accent" onClick={() => navigate("/register")}>
+            <button type="button" className="link-accent" onClick={() => navigate("/register")}>
               Create an account
             </button>
           </div>
+        </motion.div>
+
+        <div className="auth-trust-note">
+          <FaShieldHalved /> Protected by Clerk Identity & Role-Verified Routing
         </div>
       </div>
     </div>

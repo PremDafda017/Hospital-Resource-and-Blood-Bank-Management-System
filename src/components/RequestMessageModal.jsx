@@ -4,8 +4,8 @@ import { useUser } from "@clerk/clerk-react";
 import { apiFetch, API_BASE_URL } from "../utils/apiConfig";
 import { io } from "socket.io-client";
 
-const RED = "#C41230";
-const NAVY = "#0F172A";
+const RED = "#1769AA";
+const NAVY = "#102A43";
 const SLATE = "#334155";
 const BORDER = "#E2E8F0";
 const SMOKE = "#F8FAFC";
@@ -257,7 +257,7 @@ export default function RequestMessageModal({
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            borderBottom: "2px solid #C41230",
+            borderBottom: "2px solid #1769AA",
           }}
         >
           <div>
@@ -294,7 +294,7 @@ export default function RequestMessageModal({
                     fontSize: "0.72rem",
                     fontWeight: 700,
                     cursor: "pointer",
-                    background: selectedRole === "patient" ? "#C41230" : "rgba(255,255,255,0.18)",
+                    background: selectedRole === "patient" ? "#1769AA" : "rgba(255,255,255,0.18)",
                     color: "#FFFFFF",
                     transition: "all 0.15s ease",
                   }}
@@ -311,7 +311,7 @@ export default function RequestMessageModal({
                     fontSize: "0.72rem",
                     fontWeight: 700,
                     cursor: "pointer",
-                    background: selectedRole === "blood_bank_staff" ? "#C41230" : "rgba(255,255,255,0.18)",
+                    background: selectedRole === "blood_bank_staff" ? "#1769AA" : "rgba(255,255,255,0.18)",
                     color: "#FFFFFF",
                     transition: "all 0.15s ease",
                   }}
@@ -335,7 +335,7 @@ export default function RequestMessageModal({
                       fontSize: "0.72rem",
                       fontWeight: 700,
                       cursor: "pointer",
-                      background: selectedRole === "patient" ? "#C41230" : "rgba(255,255,255,0.18)",
+                      background: selectedRole === "patient" ? "#1769AA" : "rgba(255,255,255,0.18)",
                       color: "#FFFFFF",
                       transition: "all 0.15s ease",
                     }}
@@ -353,7 +353,7 @@ export default function RequestMessageModal({
                     fontSize: "0.72rem",
                     fontWeight: 700,
                     cursor: "pointer",
-                    background: selectedRole === "hospital_staff" ? "#C41230" : "rgba(255,255,255,0.18)",
+                    background: selectedRole === "hospital_staff" ? "#1769AA" : "rgba(255,255,255,0.18)",
                     color: "#FFFFFF",
                     transition: "all 0.15s ease",
                   }}
@@ -370,7 +370,7 @@ export default function RequestMessageModal({
                     fontSize: "0.72rem",
                     fontWeight: 700,
                     cursor: "pointer",
-                    background: selectedRole === "blood_bank_staff" ? "#C41230" : "rgba(255,255,255,0.18)",
+                    background: selectedRole === "blood_bank_staff" ? "#1769AA" : "rgba(255,255,255,0.18)",
                     color: "#FFFFFF",
                     transition: "all 0.15s ease",
                   }}

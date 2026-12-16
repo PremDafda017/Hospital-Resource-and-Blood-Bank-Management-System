@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { useUser, SignOutButton } from "@clerk/clerk-react";
+import { useUser } from "@clerk/clerk-react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import NotificationBell from "../../components/NotificationBell";
+import HospitalStaffLayout, { HospitalStaffLoader } from "./HospitalStaffLayout";
 import { useNotification } from "../../contexts/NotificationContext";
 import {
   FaHeartPulse,
@@ -24,28 +24,26 @@ import {
 } from "react-icons/fa6";
 
 const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
-const RED = "#C41230";
-const RED_DK = "#8B0000";
-const RED_GL = "rgba(196,18,48,0.12)";
-const NAVY = "#0F172A";
-const NAVY2 = "#1E293B";
-const SLATE = "#334155";
+const RED = "#1769AA";
+const RED_DK = "#12588F";
+const RED_GL = "rgba(23,105,170,0.12)";
+const NAVY = "#FFFFFF";
+const NAVY2 = "#102A43";
+const SLATE = "#243447";
 const SLATE_L = "#64748B";
-const BORDER = "#E2E8F0";
-const SMOKE = "#F8FAFC";
+const BORDER = "#E5EAF0";
+const SMOKE = "#F5F9FD";
 const WHITE = "#FFFFFF";
-const SIDEBAR_W = 260;
-const SIDEBAR_COL = NAVY;
 
 const BG_COLOR = {
-  "A+": "#16A34A",
-  "A-": "#15803D",
-  "B+": "#2563EB",
-  "B-": "#1D4ED8",
-  "AB+": "#7C3AED",
-  "AB-": "#6D28D9",
-  "O+": RED,
-  "O-": RED_DK
+  "A+": "#1769AA",
+  "A-": "#124A78",
+  "B+": "#16A6A1",
+  "B-": "#0F766E",
+  "AB+": "#6D28D9",
+  "AB-": "#5B21B6",
+  "O+": "#B45309",
+  "O-": "#DC3545"
 };
 
 function HospitalDashboard() {
@@ -87,7 +85,7 @@ function HospitalDashboard() {
     // Clerk will handle the sign out via SignOutButton
   };
 
-  const w = sidebarCollapsed ? 68 : SIDEBAR_W;
+  const w = sidebarCollapsed ? 68 : 260;
 
   // Hospital data loaded from MongoDB
   const [totalPatients, setTotalPatients] = useState(0);
@@ -236,241 +234,15 @@ function HospitalDashboard() {
   );
 
   if (loading) {
-    return (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          minHeight: "100vh",
-          background: SMOKE,
-        }}
-      >
-        <motion.div
-          initial={{ scale: 0.8, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.5 }}
-          style={{ textAlign: "center" }}
-        >
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-            style={{
-              width: 48,
-              height: 48,
-              border: "3px solid #E2E8F0",
-              borderTopColor: RED,
-              borderRadius: "50%",
-              margin: "0 auto 16px",
-            }}
-          />
-          <motion.p
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            style={{ color: SLATE_L, fontSize: "0.9rem" }}
-          >
-            Loading dashboard...
-          </motion.p>
-        </motion.div>
-      </motion.div>
-    );
+    return <HospitalStaffLoader message="Loading hospital dashboard..." />;
   }
 
   return (
-    <div style={{ fontFamily: FONT, background: SMOKE, minHeight: "100vh", display: "flex" }}>
-      {/* Mobile Menu Button */}
-      {isMobile && (
-        <motion.button
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          style={{
-            position: "fixed",
-            top: 16,
-            left: 16,
-            zIndex: 300,
-            background: RED,
-            color: WHITE,
-            border: "none",
-            borderRadius: 8,
-            padding: 12,
-            cursor: "pointer",
-            boxShadow: "0 4px 12px rgba(196,18,48,0.3)"
-          }}
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-        >
-          <FaBars style={{ fontSize: "1.2rem" }} />
-        </motion.button>
-      )}
-
-      {/* Mobile Top Bar */}
-      {isMobile && (
-        <div style={{
-          position: "fixed",
-          top: 16,
-          right: 16,
-          zIndex: 300,
-        }}>
-          <NotificationBell />
-        </div>
-      )}
-
-      {/* Mobile Menu Overlay */}
-      {isMobile && mobileMenuOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={() => setMobileMenuOpen(false)}
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: "rgba(0,0,0,0.5)",
-            zIndex: 250
-          }}
-        />
-      )}
-
-      {/* Sidebar */}
-      <motion.aside
-        initial={isMobile ? { x: -300 } : {}}
-        animate={isMobile ? (mobileMenuOpen ? { x: 0 } : { x: -300 }) : {}}
-        transition={{ duration: 0.3 }}
-        style={{
-          width: isMobile ? 280 : w,
-          minHeight: "100vh",
-          background: SIDEBAR_COL,
-          position: isMobile ? "fixed" : "fixed",
-          top: 0,
-          left: 0,
-          zIndex: isMobile ? 260 : 200,
-          display: "flex",
-          flexDirection: "column",
-          transition: isMobile ? "transform 0.3s ease" : "width 0.3s ease"
-        }}
-      >
-        <div style={{
-          height: 64,
-          borderBottom: `1px solid rgba(255,255,255,0.1)`,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: isMobile ? "0 20px" : (sidebarCollapsed ? "0 16px" : "0 24px")
-        }}>
-          <div style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            color: WHITE,
-            fontWeight: 700,
-            fontSize: isMobile ? "1rem" : "1.1rem"
-          }}>
-            <FaDroplet style={{ color: RED, fontSize: "1.4rem" }} />
-            {(!sidebarCollapsed || isMobile) && <span>Hospital Staff</span>}
-          </div>
-          {!isMobile && (
-            <button onClick={() => setSidebarCollapsed(!sidebarCollapsed)} style={{
-              background: "none",
-              border: "none",
-              color: WHITE,
-              cursor: "pointer",
-              padding: 4,
-              borderRadius: 4
-            }}>
-              <FaBars />
-            </button>
-          )}
-        </div>
-
-        <nav style={{ flex: 1, padding: isMobile ? "16px" : "16px 12px", overflowY: "auto" }}>
-          {nav.map((item) => (
-            <motion.button
-              key={item.key}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => {
-                navigate(item.path);
-                if (isMobile) setMobileMenuOpen(false);
-              }}
-              style={{
-                width: "100%",
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                padding: isMobile ? "14px 16px" : "12px 16px",
-                borderRadius: 8,
-                border: "none",
-                background: active === item.key ? RED : "transparent",
-                color: WHITE,
-                cursor: "pointer",
-                marginBottom: 4,
-                fontSize: isMobile ? "0.95rem" : "0.9rem"
-              }}
-            >
-              <span style={{ fontSize: "1.1rem", minWidth: 20 }}>{item.icon}</span>
-              {(!sidebarCollapsed || isMobile) && <span>{item.label}</span>}
-            </motion.button>
-          ))}
-        </nav>
-
-        <div style={{ padding: isMobile ? "16px" : "16px 12px", borderTop: `1px solid rgba(255,255,255,0.1)` }}>
-          <SignOutButton>
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              style={{
-                width: "100%",
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                padding: isMobile ? "14px 16px" : "12px 16px",
-                borderRadius: 8,
-                border: "none",
-                background: "transparent",
-                color: WHITE,
-                cursor: "pointer",
-                fontSize: isMobile ? "0.95rem" : "0.9rem"
-              }}
-            >
-              <span style={{ fontSize: "1.1rem", minWidth: 20 }}><FaRightFromBracket /></span>
-              {(!sidebarCollapsed || isMobile) && <span>Logout</span>}
-            </motion.button>
-          </SignOutButton>
-        </div>
-      </motion.aside>
-
-      {/* Main Content */}
-      <main style={{ marginLeft: isMobile ? 0 : w, flex: 1, minHeight: "100vh" }}>
-        <motion.div 
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.5 }}
-          style={{ padding: isMobile ? "80px 16px 24px" : "24px 32px" }}
-        >
-          <motion.div style={{ marginBottom: isMobile ? 24 : 32, display: "flex", justifyContent: "space-between", alignItems: "center" }} initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-            <div>
-              <h1 style={{ fontSize: isMobile ? "1.4rem" : "1.8rem", fontWeight: 800, color: NAVY2, margin: "0 0 8px 0" }}>
-                Hospital Dashboard
-              </h1>
-              <p style={{ color: SLATE_L, fontSize: isMobile ? "0.9rem" : "1rem", margin: 0 }}>
-                Welcome back! Here's your hospital overview.
-              </p>
-            </div>
-            {!isMobile && (
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <NotificationBell />
-              </div>
-            )}
-          </motion.div>
-
+    <HospitalStaffLayout
+      active="hospital-dashboard"
+      title="Hospital Dashboard"
+      subtitle="Welcome back — live hospital patients, doctors, appointments, and blood inventory"
+    >
           {/* Stats Grid */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -791,9 +563,7 @@ function HospitalDashboard() {
               </motion.div>
             )}
           </motion.div>
-        </motion.div>
-      </main>
-    </div>
+    </HospitalStaffLayout>
   );
 }
 

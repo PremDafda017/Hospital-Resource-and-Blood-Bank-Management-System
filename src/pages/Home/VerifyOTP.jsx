@@ -1,7 +1,19 @@
 import React, { useState, useEffect, useRef } from "react";
 import "./VerifyOTP.css";
 import { useSignUp, useSignIn } from "@clerk/clerk-react";
-import { FaShieldHalved, FaCircleCheck, FaDroplet } from "react-icons/fa6";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  FaShieldHalved,
+  FaCircleCheck,
+  FaDroplet,
+  FaEnvelope,
+  FaArrowLeft,
+  FaArrowRight,
+  FaCircleInfo,
+  FaTriangleExclamation,
+  FaRotateRight,
+  FaClock,
+} from "react-icons/fa6";
 import { useNavigate } from "react-router-dom";
 import {
   roleToDashboardPath,
@@ -54,6 +66,12 @@ function VerifyOTP() {
   const handleBackspace = (e, index) => {
     if (e.key === "Backspace" && !code[index] && index > 0 && inputs.current[index - 1]) {
       inputs.current[index - 1].focus();
+    } else if (e.key === "ArrowLeft" && index > 0 && inputs.current[index - 1]) {
+      inputs.current[index - 1].focus();
+    } else if (e.key === "ArrowRight" && index < 5 && inputs.current[index + 1]) {
+      inputs.current[index + 1].focus();
+    } else if (e.key === "Enter" && code.join("").length === 6 && !loading) {
+      verifyOTP();
     }
   };
 
@@ -70,6 +88,11 @@ function VerifyOTP() {
 
     const nextIndex = Math.min(pasted.length, 5);
     inputs.current[nextIndex]?.focus();
+  };
+
+  const clearDigits = () => {
+    setCode(["", "", "", "", "", ""]);
+    inputs.current[0]?.focus();
   };
 
   // Helper to save user profile to MongoDB / local fallback DB
@@ -213,54 +236,90 @@ function VerifyOTP() {
     ? pendingEmail.replace(/(.{2}).+(@.+)/, "$1••••$2")
     : "your registered email";
 
+  const filledCount = code.filter(Boolean).length;
+
   return (
     <div className="verify-shell">
       <div className="verify-bg-grid" aria-hidden="true" />
 
+      {/* Top Navigation */}
+      <div className="verify-topbar">
+        <button type="button" className="verify-brand-btn" onClick={() => navigate("/")}>
+          <span className="verify-brand-icon">
+            <FaDroplet />
+          </span>
+          <span>HRBMS</span>
+        </button>
+
+        {!success && (
+          <button type="button" className="verify-nav-link" onClick={() => navigate("/register")}>
+            <FaArrowLeft /> Back to Register
+          </button>
+        )}
+      </div>
+
       {/* Clerk bot-protection / Smart CAPTCHA container */}
       <div id="clerk-captcha" />
 
-      <div className="verify-card">
+      <motion.div
+        className="verify-card"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+      >
         <div className={`verify-icon-ring ${success ? "is-success" : ""}`}>
           <div className="verify-icon-pulse" />
           {success ? <FaCircleCheck /> : <FaShieldHalved />}
         </div>
 
-        <h1>{success ? "Verified!" : "Verify your email"}</h1>
+        <div className="verify-step-pill">
+          {success ? "Identity Verified" : "2-Step Email Verification"}
+        </div>
+
+        <h1>{success ? "Account Activated!" : "Verify your email"}</h1>
 
         <p>
           {success ? (
-            "Your identity has been confirmed. Redirecting to dashboard…"
+            "Your identity has been confirmed. Preparing your role workspace…"
           ) : (
             <>
-              We sent a 6-digit code to <strong>{maskedEmail}</strong>
+              Enter the 6-digit security code dispatched to
+              <br />
+              <span className="verify-email-pill">
+                <FaEnvelope /> {maskedEmail}
+              </span>
             </>
           )}
         </p>
 
-        {infoNotice && (
-          <div
-            style={{
-              background: "rgba(59, 130, 246, 0.12)",
-              border: "1px solid rgba(59, 130, 246, 0.35)",
-              color: "#93C5FD",
-              padding: "10px 14px",
-              borderRadius: "8px",
-              fontSize: "0.85rem",
-              marginBottom: "16px",
-              textAlign: "left",
-              lineHeight: 1.45,
-            }}
-          >
-            ℹ️ {infoNotice}
-          </div>
-        )}
+        <AnimatePresence>
+          {infoNotice && (
+            <motion.div
+              className="verify-info"
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+            >
+              <FaCircleInfo style={{ flexShrink: 0, marginTop: 2 }} />
+              <span>{infoNotice}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-        {error && (
-          <div className="verify-error" role="alert">
-            {error}
-          </div>
-        )}
+        <AnimatePresence>
+          {error && (
+            <motion.div
+              className="verify-error"
+              role="alert"
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+            >
+              <FaTriangleExclamation style={{ flexShrink: 0, marginTop: 2 }} />
+              <span>{error}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {success ? (
           <div className="success-text">
@@ -269,20 +328,33 @@ function VerifyOTP() {
           </div>
         ) : (
           <>
+            <div className="otp-section-meta">
+              <span>{filledCount} of 6 digits entered</span>
+              {filledCount > 0 && (
+                <button type="button" className="otp-clear-btn" onClick={clearDigits}>
+                  Clear code
+                </button>
+              )}
+            </div>
+
             <div className="otp-box" onPaste={handlePaste}>
               {code.map((digit, index) => (
-                <input
-                  key={index}
-                  ref={(el) => (inputs.current[index] = el)}
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  maxLength="1"
-                  value={digit}
-                  onChange={(e) => handleChange(e.target.value.replace(/\D/g, ""), index)}
-                  onKeyDown={(e) => handleBackspace(e, index)}
-                  aria-label={`Digit ${index + 1} of 6`}
-                />
+                <React.Fragment key={index}>
+                  {index === 3 && <span className="otp-separator" aria-hidden="true" />}
+                  <input
+                    ref={(el) => (inputs.current[index] = el)}
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength="1"
+                    autoFocus={index === 0}
+                    className={digit ? "is-filled" : ""}
+                    value={digit}
+                    onChange={(e) => handleChange(e.target.value.replace(/\D/g, ""), index)}
+                    onKeyDown={(e) => handleBackspace(e, index)}
+                    aria-label={`Digit ${index + 1} of 6`}
+                  />
+                </React.Fragment>
               ))}
             </div>
 
@@ -291,27 +363,41 @@ function VerifyOTP() {
               onClick={verifyOTP}
               disabled={loading}
             >
-              {loading ? <span className="btn-spinner" /> : "Verify email"}
+              {loading ? (
+                <span className="btn-spinner" />
+              ) : (
+                <>
+                  <span>Verify & Continue</span>
+                  <FaArrowRight />
+                </>
+              )}
             </button>
 
             <div className="resend-area">
               {timer > 0 ? (
-                <span>
-                  Resend code in <strong>{timer}s</strong>
+                <span className="resend-timer-pill">
+                  <FaClock /> Resend code available in <strong>{timer}s</strong>
                 </span>
               ) : (
                 <button className="resend-btn" onClick={resendOTP} disabled={loading}>
-                  Resend code
+                  <FaRotateRight /> Resend verification code
                 </button>
               )}
+            </div>
+
+            <div className="verify-alt-links">
+              <span>Already verified?</span>
+              <button type="button" className="verify-alt-btn" onClick={() => navigate("/login")}>
+                Sign in instead
+              </button>
             </div>
           </>
         )}
 
         <div className="verify-footer-mark">
-          <FaDroplet /> HRBMS Secure Verification
+          <FaDroplet /> HRBMS Secure Verification · Role-Routed Access
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

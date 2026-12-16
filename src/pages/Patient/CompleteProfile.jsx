@@ -19,10 +19,12 @@ import {
 } from "react-icons/fa6";
 import { patientProfileService } from "../../services/patientProfileService";
 import { useNotification } from "../../contexts/NotificationContext";
+import { PatientLoader } from "./PatientLayout";
+import "./PatientPortal.css";
 
 const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
-const RED = "#C41230";
-const RED_DK = "#8B0000";
+const RED = "#1769AA";
+const RED_DK = "#124A78";
 const NAVY = "#0F172A";
 const NAVY2 = "#1E293B";
 const SLATE = "#334155";
@@ -257,71 +259,34 @@ function CompleteProfile() {
   };
 
   if (loading) {
-    return (
-      <div style={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        minHeight: "100vh",
-        background: SMOKE,
-        fontFamily: FONT
-      }}>
-        <div style={{ textAlign: "center" }}>
-          <div style={{
-            width: 48,
-            height: 48,
-            border: "3px solid #E2E8F0",
-            borderTopColor: RED,
-            borderRadius: "50%",
-            animation: "spin 1s linear infinite",
-            margin: "0 auto 16px",
-          }} />
-          <p style={{ color: SLATE_L, fontSize: "0.95rem" }}>Initializing patient profile verification...</p>
-        </div>
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-      </div>
-    );
+    return <PatientLoader message="Initializing patient profile verification..." />;
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "#F1F5F9", fontFamily: FONT, paddingBottom: 60 }}>
+    <div className="pt-onboard-shell">
       {/* Top Header Bar */}
-      <header style={{
-        background: NAVY,
-        color: WHITE,
-        padding: "16px 32px",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        boxShadow: "0 2px 10px rgba(0,0,0,0.15)"
-      }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <FaDroplet style={{ color: RED, fontSize: "1.5rem" }} />
-          <span style={{ fontSize: "1.2rem", fontWeight: 900, letterSpacing: "0.02em" }}>
-            HemoCare <span style={{ color: "#FB7185", fontWeight: 600 }}>Clinical Portal</span>
+      <header className="pt-onboard-topbar">
+        <div className="pt-brand" style={{ cursor: "default" }}>
+          <span className="pt-brand-icon">
+            <FaDroplet />
           </span>
+          <div className="pt-brand-text">
+            <span className="pt-brand-title">HemoCare</span>
+            <span className="pt-brand-sub">Clinical Onboarding</span>
+          </div>
         </div>
         <SignOutButton>
-          <button style={{
-            background: "transparent",
-            color: WHITE,
-            border: "1px solid rgba(255,255,255,0.2)",
-            borderRadius: 8,
-            padding: "8px 14px",
-            fontSize: "0.82rem",
-            fontWeight: 700,
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            gap: 8
-          }}>
+          <button
+            className="pt-logout-btn"
+            style={{ width: "auto", padding: "8px 16px" }}
+          >
             <FaRightFromBracket /> Sign Out
           </button>
         </SignOutButton>
       </header>
 
       {/* Main Container */}
-      <div style={{ maxWidth: 860, margin: "32px auto 0", padding: "0 20px" }}>
+      <div style={{ maxWidth: 880, margin: "32px auto 0", padding: "0 20px" }}>
         
         {/* MANDATORY NOTICE BANNER */}
         <div style={{
@@ -430,13 +395,7 @@ function CompleteProfile() {
         )}
 
         {/* FORM CARD */}
-        <form onSubmit={handleSubmit} style={{
-          background: WHITE,
-          borderRadius: 20,
-          border: `1px solid ${BORDER}`,
-          padding: "36px",
-          boxShadow: "0 4px 20px rgba(0,0,0,0.05)"
-        }}>
+        <form onSubmit={handleSubmit} className="pt-card" style={{ padding: "36px" }}>
           
           {/* SECTION 1: PERSONAL DETAILS */}
           <div style={{ marginBottom: 32 }}>
@@ -447,7 +406,7 @@ function CompleteProfile() {
               <span style={{ fontSize: "0.76rem", color: RED, fontWeight: 800 }}>* Strictly Mandatory</span>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
+            <div className="pt-form-grid-2">
               {/* Full Name */}
               <div>
                 <label style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", fontWeight: 700, color: NAVY2, marginBottom: 6 }}>
@@ -618,7 +577,7 @@ function CompleteProfile() {
               <span style={{ fontSize: "0.76rem", color: RED, fontWeight: 800 }}>* Strictly Mandatory</span>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
+            <div className="pt-form-grid-2">
               {/* Address */}
               <div style={{ gridColumn: "1 / -1" }}>
                 <label style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", fontWeight: 700, color: NAVY2, marginBottom: 6 }}>
@@ -763,7 +722,7 @@ function CompleteProfile() {
               <span style={{ fontSize: "0.76rem", color: RED, fontWeight: 800 }}>* Strictly Mandatory</span>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 18 }}>
+            <div className="pt-form-grid-3">
               {/* Emergency Contact Name */}
               <div>
                 <label style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", fontWeight: 700, color: NAVY2, marginBottom: 6 }}>
@@ -855,7 +814,7 @@ function CompleteProfile() {
               <span style={{ fontSize: "0.76rem", color: SLATE_L, fontWeight: 700 }}>Optional Medical Notes</span>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
+            <div className="pt-form-grid-2">
               <div>
                 <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, color: NAVY2, marginBottom: 6 }}>
                   Known Allergies (if any)

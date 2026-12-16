@@ -6,10 +6,10 @@
     justify-content: center;
     align-items: center;
     min-height: 100vh;
-    background-color: #060B16;
+    background-color: #F5F9FD;
     gap: 16px;
     font-family: 'Inter', sans-serif;
-    color: #9AABC9;
+    color: #243447;
     transition: background-color 0.3s ease, color 0.3s ease;
 }
 

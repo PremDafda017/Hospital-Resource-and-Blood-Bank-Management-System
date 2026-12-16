@@ -15,21 +15,21 @@ import NotificationBell from "./NotificationBell";
    DESIGN TOKENS (Exact match with Dashboard.jsx)
 ───────────────────────────────────────────────── */
 const FONT    = "'Inter','Segoe UI',system-ui,sans-serif";
-const RED     = "#C41230";
-const RED_DK  = "#8B0000";
-const NAVY    = "#0F172A";
-const SLATE   = "#334155";
+const RED     = "#1769AA";
+const RED_DK  = "#124A78";
+const NAVY    = "#102A43";
+const SLATE   = "#243447";
 const SLATE_L = "#64748B";
-const BORDER  = "#E2E8F0";
-const SMOKE   = "#F8FAFC";
+const BORDER  = "#E5EAF0";
+const SMOKE   = "#F5F9FD";
 const WHITE   = "#FFFFFF";
 
 const SIDEBAR_W   = 260;
-const SIDEBAR_COL = NAVY;
+const SIDEBAR_COL = WHITE;
 
 const BG_COLOR = {
-  "A+":"#16A34A","A-":"#15803D","B+":"#2563EB","B-":"#1D4ED8",
-  "AB+":"#7C3AED","AB-":"#6D28D9","O+":RED,"O-":RED_DK
+  "A+":"#16803D","A-":"#15803D","B+":"#1769AA","B-":"#124A78",
+  "AB+":"#0D9488","AB-":"#0F766E","O+":"#B45309","O-":"#DC3545"
 };
 
 /* ─────────────────────────────────────────────────
@@ -103,17 +103,18 @@ function Sidebar({ active, navigate, onLogout, collapsed }) {
       width:w, minHeight:"100vh", background:SIDEBAR_COL,
       position:"fixed", top:0, left:0, zIndex:200,
       display:"flex", flexDirection:"column",
+      borderRight:`1px solid ${BORDER}`,
       transition:"width 0.3s cubic-bezier(.4,0,.2,1)",
-      overflow:"hidden", boxShadow:"4px 0 30px rgba(0,0,0,0.2)"
+      overflow:"hidden", boxShadow:"0 4px 20px rgba(16,42,67,0.05)"
     }}>
       {/* Logo */}
-      <div style={{ padding: collapsed ? "24px 0" : "24px 20px", display:"flex", alignItems:"center", gap:10, height:72, borderBottom:"1px solid rgba(255,255,255,0.06)" }}>
-        <div style={{ width:36, height:36, borderRadius:10, background:`linear-gradient(135deg,${RED},${RED_DK})`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:"1.1rem", flexShrink:0, margin: collapsed ? "0 auto" : 0 }}>🩸</div>
-        {!collapsed && <span style={{ fontWeight:900, color:WHITE, fontSize:"1.15rem", whiteSpace:"nowrap" }}>Hemo<span style={{ color:RED }}>Care</span></span>}
+      <div style={{ padding: collapsed ? "24px 0" : "24px 20px", display:"flex", alignItems:"center", gap:10, height:72, borderBottom:`1px solid ${BORDER}` }}>
+        <div style={{ width:36, height:36, borderRadius:10, background:RED, color:WHITE, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, margin: collapsed ? "0 auto" : 0 }}><FaDroplet /></div>
+        {!collapsed && <span style={{ fontWeight:800, color:NAVY, fontSize:"1.15rem", whiteSpace:"nowrap" }}>Hemo<span style={{ color:RED }}>Care</span></span>}
       </div>
 
       {/* Section label */}
-      {!collapsed && <div style={{ padding:"20px 20px 8px", color:"rgba(255,255,255,0.3)", fontSize:"0.68rem", fontWeight:700, letterSpacing:"0.1em" }}>NAVIGATION</div>}
+      {!collapsed && <div style={{ padding:"20px 20px 8px", color:SLATE_L, fontSize:"0.68rem", fontWeight:700, letterSpacing:"0.1em" }}>NAVIGATION</div>}
 
       {/* Nav items */}
       <nav style={{ flex:1, padding: collapsed ? "8px 6px" : "8px 12px", overflowY:"auto" }}>
@@ -125,14 +126,13 @@ function Sidebar({ active, navigate, onLogout, collapsed }) {
               style={{
                 display:"flex", alignItems:"center", gap:12, padding: collapsed ? "12px 0" : "11px 14px",
                 borderRadius:10, margin:"2px 0", cursor:"pointer",
-                background: isActive ? `linear-gradient(135deg,${RED}CC,${RED_DK})` : "transparent",
-                color: isActive ? WHITE : "rgba(255,255,255,0.55)",
+                background: isActive ? "#EFF6FF" : "transparent",
+                color: isActive ? RED : SLATE,
                 fontWeight: isActive ? 700 : 500, fontSize:"0.88rem",
                 transition:"all 0.2s", justifyContent: collapsed ? "center" : "flex-start",
-                boxShadow: isActive ? `0 4px 16px ${RED}40` : "none"
               }}
-              onMouseEnter={e => { if (!isActive) e.currentTarget.style.background = "rgba(255,255,255,0.05)"; e.currentTarget.style.color = WHITE; }}
-              onMouseLeave={e => { if (!isActive) e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = isActive ? WHITE : "rgba(255,255,255,0.55)"; }}
+              onMouseEnter={e => { if (!isActive) { e.currentTarget.style.background = SMOKE; e.currentTarget.style.color = NAVY; } }}
+              onMouseLeave={e => { if (!isActive) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = SLATE; } }}
             >
               <span style={{ fontSize:"1rem", flexShrink:0 }}>{icon}</span>
               {!collapsed && <span>{label}</span>}
@@ -142,11 +142,11 @@ function Sidebar({ active, navigate, onLogout, collapsed }) {
       </nav>
 
       {/* Logout */}
-      <div style={{ padding: collapsed ? "16px 6px" : "16px 12px", borderTop:"1px solid rgba(255,255,255,0.06)" }}>
+      <div style={{ padding: collapsed ? "16px 6px" : "16px 12px", borderTop:`1px solid ${BORDER}` }}>
         <div onClick={onLogout}
-          style={{ display:"flex", alignItems:"center", gap:12, padding: collapsed ? "12px 0" : "11px 14px", borderRadius:10, cursor:"pointer", color:"rgba(255,100,100,0.7)", fontWeight:600, fontSize:"0.88rem", transition:"all 0.2s", justifyContent: collapsed ? "center" : "flex-start" }}
-          onMouseEnter={e => { e.currentTarget.style.background = "rgba(239,68,68,0.1)"; e.currentTarget.style.color = "#FCA5A5"; }}
-          onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "rgba(255,100,100,0.7)"; }}
+          style={{ display:"flex", alignItems:"center", gap:12, padding: collapsed ? "12px 0" : "11px 14px", borderRadius:10, cursor:"pointer", color:"#DC3545", fontWeight:600, fontSize:"0.88rem", transition:"all 0.2s", justifyContent: collapsed ? "center" : "flex-start" }}
+          onMouseEnter={e => { e.currentTarget.style.background = "#FFF1F2"; }}
+          onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}
         >
           <FaRightFromBracket style={{ flexShrink:0 }}/>{!collapsed && <span>Sign Out</span>}
         </div>

@@ -38,10 +38,11 @@ import {
   FaHeart,
 } from "react-icons/fa6";
 import { bloodBankDatabase } from "../../data/hospitalData";
+import PatientLayout from "./PatientLayout";
 
 const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
-const RED = "#C41230";
-const RED_DK = "#8B0000";
+const RED = "#1769AA";
+const RED_DK = "#124A78";
 const NAVY = "#0F172A";
 const NAVY2 = "#1E293B";
 const SLATE = "#334155";
@@ -339,113 +340,21 @@ function AppointmentHome() {
   );
 
   return (
-    <div style={{ display:"flex", minHeight:"100vh", fontFamily:FONT }}>
-      {/* Sidebar */}
-      <aside style={{
-        width:w, background:SIDEBAR_COL, color:WHITE,
-        display:"flex", flexDirection:"column", transition:"width 0.3s ease",
-        position:"fixed", height:"100vh", zIndex:1000
-      }}>
-        <div style={{
-          padding: sidebarCollapsed ? "0 16px" : "0 24px",
-          height:64, display:"flex", alignItems:"center", justifyContent:"space-between",
-          borderBottom:"1px solid rgba(255,255,255,0.1)"
-        }}>
-          <div style={{
-            display:"flex", alignItems:"center", gap:12,
-            color:WHITE, fontWeight:700, fontSize:"1.1rem"
-          }}>
-            <FaDroplet style={{ color:RED, fontSize:"1.4rem" }} />
-            {!sidebarCollapsed && <span>Patient Portal</span>}
-          </div>
-          <button onClick={() => setSidebarCollapsed(!sidebarCollapsed)} style={{
-            background:"none", border:"none", color:WHITE,
-            cursor:"pointer", padding:4, borderRadius:4
-          }}>
-            <FaBars />
-          </button>
-        </div>
-
-        <nav style={{ flex:1, padding:"16px 12px", overflowY:"auto" }}>
-          {nav.map((item) => (
-            <button
-              key={item.key}
-              onClick={() => navigate(item.path)}
-              style={{
-                width:"100%",
-                display:"flex",
-                alignItems:"center",
-                gap:12,
-                padding:"12px 16px",
-                borderRadius:8,
-                border:"none",
-                background: active === item.key ? RED : "transparent",
-                color:WHITE,
-                cursor:"pointer",
-                marginBottom:4,
-                transition:"all 0.2s",
-                fontSize: "0.9rem"
-              }}
-              onMouseEnter={e => {
-                if (active !== item.key) e.currentTarget.style.background = "rgba(255,255,255,0.1)";
-              }}
-              onMouseLeave={e => {
-                if (active !== item.key) e.currentTarget.style.background = "transparent";
-              }}
-            >
-              <span style={{ fontSize:"1.1rem", minWidth:20 }}>{item.icon}</span>
-              {!sidebarCollapsed && <span>{item.label}</span>}
-            </button>
-          ))}
-        </nav>
-
-        <div style={{ padding:"16px 12px", borderTop:"1px solid rgba(255,255,255,0.1)" }}>
-          <SignOutButton>
-            <button style={{
-              width:"100%",
-              display:"flex",
-              alignItems:"center",
-              gap:12,
-              padding:"12px 16px",
-              borderRadius:8,
-              border:"none",
-              background:"transparent",
-              color:WHITE,
-              cursor:"pointer",
-              fontSize:"0.9rem",
-              transition:"all 0.2s"
-            }}
-            onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.1)"}
-            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-            >
-              <span style={{ fontSize:"1.1rem" }}><FaRightFromBracket /></span>
-              {!sidebarCollapsed && <span>Logout</span>}
-            </button>
-          </SignOutButton>
-        </div>
-      </aside>
-
-      {/* Main Content */}
-      <main style={{ marginLeft:w, flex:1, minHeight:"100vh", background:SMOKE }}>
-        <div style={{ padding:"24px 32px" }}>
-          {/* Header */}
-          <div style={{ marginBottom:32 }}>
-            <h1 style={{ fontSize:"1.8rem", fontWeight:800, color:NAVY2, margin:"0 0 8px 0" }}>
-              Book Appointment
-            </h1>
-            <p style={{ color:SLATE_L, fontSize:"1rem", margin:0 }}>
-              Find and book appointments with specialists
-            </p>
-          </div>
-
-          {/* Search and Filters */}
-          <div style={{
-            background:WHITE,
-            padding:"24px",
-            borderRadius:12,
-            marginBottom:32,
-            border:`1px solid ${BORDER}`
-          }}>
+    <PatientLayout
+      active="appointments"
+      title="Book Appointment"
+      subtitle="Find verified hospitals and specialists to book your consultation"
+      headerActions={
+        <button
+          className="pt-btn-secondary"
+          onClick={() => navigate("/my-appointments")}
+        >
+          <FaCalendarDays /> <span>My Appointments</span>
+        </button>
+      }
+    >
+      {/* Search and Filters */}
+      <div className="pt-card pt-card-pad" style={{ marginBottom: 28 }}>
             {/* Location Detection */}
             <div style={{ marginBottom:20, padding:"16px", background:SMOKE, borderRadius:8, border:`1px solid ${BORDER}` }}>
               <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", flexWrap:"wrap", gap:12 }}>
@@ -948,31 +857,10 @@ function AppointmentHome() {
 
           {/* Hospital Details Modal */}
           {selectedHospitalForDetails && (
-            <div style={{
-              position:"fixed",
-              top:0,
-              left:0,
-              right:0,
-              bottom:0,
-              background:"rgba(0,0,0,0.5)",
-              display:"flex",
-              alignItems:"center",
-              justifyContent:"center",
-              zIndex:2000,
-              padding:20
-            }}
-            onClick={() => setSelectedHospitalForDetails(null)}
-            >
+            <div className="pt-modal-backdrop" onClick={() => setSelectedHospitalForDetails(null)}>
               <div
-                style={{
-                  background:WHITE,
-                  borderRadius:16,
-                  maxWidth:600,
-                  width:"100%",
-                  maxHeight:"90vh",
-                  overflowY:"auto",
-                  padding:32
-                }}
+                className="pt-modal"
+                style={{ maxWidth: 600 }}
                 onClick={(e) => e.stopPropagation()}
               >
                 <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:24 }}>
@@ -1094,9 +982,7 @@ function AppointmentHome() {
               </div>
             </div>
           )}
-        </div>
-      </main>
-    </div>
+    </PatientLayout>
   );
 }
 

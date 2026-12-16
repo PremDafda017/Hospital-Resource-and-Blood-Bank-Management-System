@@ -9,8 +9,8 @@ const API_LOCAL = "http://127.0.0.1:5000";
 const API_REMOTE =
   process.env.REACT_APP_API_URL
     ? (process.env.REACT_APP_API_URL.endsWith("/api")
-        ? process.env.REACT_APP_API_URL.replace(/\/api$/, "")
-        : process.env.REACT_APP_API_URL)
+      ? process.env.REACT_APP_API_URL.replace(/\/api$/, "")
+      : process.env.REACT_APP_API_URL)
     : "https://hospital-resource-and-blood-bank.onrender.com";
 
 const fetchWithTimeout = async (url, options = {}, timeoutMs = 8000) => {
@@ -71,7 +71,7 @@ export function clearAuthSession() {
     localStorage.removeItem("pendingEmail");
     localStorage.removeItem("pendingFullName");
     localStorage.removeItem("pendingRole");
-  } catch (_) {}
+  } catch (_) { }
 }
 
 /**
@@ -83,7 +83,7 @@ export function persistAuthSession({ clerkId, fullName, email, role }) {
     if (fullName) localStorage.setItem("userFullName", fullName);
     if (email) localStorage.setItem("userEmail", email);
     if (role) localStorage.setItem("userRole", role.toLowerCase().trim());
-  } catch (_) {}
+  } catch (_) { }
 }
 
 /**
@@ -108,7 +108,7 @@ export async function fetchUserProfileFromDatabase({ clerkId, email }) {
         try {
           const data = await res.json();
           if (data && data.role) return data;
-        } catch (_) {}
+        } catch (_) { }
       }
     }
   }
@@ -121,7 +121,7 @@ export async function fetchUserProfileFromDatabase({ clerkId, email }) {
         try {
           const data = await res.json();
           if (data && data.role) return data;
-        } catch (_) {}
+        } catch (_) { }
       }
     }
   }
@@ -141,7 +141,7 @@ export async function fetchUserProfileFromDatabase({ clerkId, email }) {
               role: "patient",
             };
           }
-        } catch (_) {}
+        } catch (_) { }
       }
     }
   }
@@ -161,7 +161,7 @@ export async function fetchUserProfileFromDatabase({ clerkId, email }) {
               role: "donor",
             };
           }
-        } catch (_) {}
+        } catch (_) { }
       }
     }
   }
@@ -180,7 +180,7 @@ export async function fetchUserProfileFromDatabase({ clerkId, email }) {
         role: cachedRole.toLowerCase().trim(),
       };
     }
-  } catch (_) {}
+  } catch (_) { }
 
   return null;
 }
@@ -206,7 +206,7 @@ export async function resolveUserRole({ clerkId, email, clerkUser }) {
     if (!effectiveEmail) {
       effectiveEmail = localStorage.getItem("userEmail") || "";
     }
-  } catch (_) {}
+  } catch (_) { }
 
   // 1. Query the database first
   const dbProfile = await fetchUserProfileFromDatabase({ clerkId: effectiveClerkId, email: effectiveEmail });
@@ -245,7 +245,7 @@ export async function resolveUserRole({ clerkId, email, clerkUser }) {
         source: "session_storage",
       };
     }
-  } catch (_) {}
+  } catch (_) { }
 
   // 4. Check pending registration role
   try {
@@ -258,7 +258,7 @@ export async function resolveUserRole({ clerkId, email, clerkUser }) {
         source: "pending_role",
       };
     }
-  } catch (_) {}
+  } catch (_) { }
 
   // 5. Check if patient-specific data exists in localStorage
   try {
@@ -269,7 +269,7 @@ export async function resolveUserRole({ clerkId, email, clerkUser }) {
         source: "patient_cache",
       };
     }
-  } catch (_) {}
+  } catch (_) { }
 
   // 6. Email heuristics for Administrator
   if (effectiveEmail && (effectiveEmail.toLowerCase().includes("admin") || effectiveEmail.toLowerCase().includes("superadmin"))) {

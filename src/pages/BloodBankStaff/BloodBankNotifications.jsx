@@ -1,30 +1,25 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { useUser, SignOutButton } from "@clerk/clerk-react";
+import { useUser } from "@clerk/clerk-react";
 import { useNavigate } from "react-router-dom";
 import {
-  FaChartLine, FaDroplet, FaPlus, FaTimeline, FaHeartPulse,
-  FaAward, FaCalendarCheck, FaUsers, FaBuilding, FaFileMedical,
-  FaBell, FaUser, FaBars, FaCheck, FaTrash, FaCheckDouble,
+  FaBell, FaDroplet, FaCalendarCheck,
+  FaCheck, FaTrash, FaCheckDouble,
   FaCommentDots, FaTriangleExclamation, FaGear, FaArrowUpRightFromSquare,
-  FaMagnifyingGlass, FaHospital, FaRightFromBracket, FaXmark
+  FaMagnifyingGlass
 } from "react-icons/fa6";
 import { apiFetch } from "../../utils/apiConfig";
 import { useNotification } from "../../contexts/NotificationContext";
 import NotificationPreferencesModal from "../../components/NotificationPreferencesModal";
-import NotificationBell from "../../components/NotificationBell";
+import BloodBankLayout from "./BloodBankLayout";
 
-const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
-const RED = "#C41230";
-const RED_DK = "#8B0000";
-const NAVY = "#0F172A";
-const NAVY2 = "#1E293B";
-const SLATE = "#334155";
+const RED = "#1769AA";
+const NAVY = "#102A43";
+const NAVY2 = "#102A43";
+const SLATE = "#243447";
 const SLATE_L = "#64748B";
-const BORDER = "#E2E8F0";
-const SMOKE = "#F8FAFC";
+const BORDER = "#E5EAF0";
+const SMOKE = "#F5F9FD";
 const WHITE = "#FFFFFF";
-const SIDEBAR_W = 260;
-const SIDEBAR_COL = NAVY;
 
 export default function BloodBankNotifications() {
   const { user } = useUser();
@@ -32,40 +27,13 @@ export default function BloodBankNotifications() {
   const { openConversation } = useNotification();
 
   const [loading, setLoading] = useState(true);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(typeof window !== "undefined" && window.innerWidth < 768);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [showPrefsModal, setShowPrefsModal] = useState(false);
 
-  useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
   const userId = user?.id || localStorage.getItem("clerkId") || "";
-
-  const nav = [
-    { key: "bloodbank-dashboard", icon: <FaChartLine />, label: "Dashboard", path: "/bloodbank-dashboard" },
-    { key: "bloodbank-inventory", icon: <FaDroplet />, label: "Blood Inventory", path: "/bloodbank-inventory" },
-    { key: "bloodbank-add-stock", icon: <FaPlus />, label: "Add Blood Stock", path: "/bloodbank-add-stock" },
-    { key: "bloodbank-stock-history", icon: <FaTimeline />, label: "Stock History", path: "/bloodbank-stock-history" },
-    { key: "bloodbank-requests", icon: <FaHeartPulse />, label: "Blood Requests", path: "/bloodbank-requests" },
-    { key: "donation-requests", icon: <FaHeartPulse />, label: "Donation Requests", path: "/donation-requests" },
-    { key: "campaign-management", icon: <FaAward />, label: "Campaign Management", path: "/campaign-management" },
-    { key: "appointment-management", icon: <FaCalendarCheck />, label: "Appointments", path: "/appointment-management" },
-    { key: "bloodbank-donors", icon: <FaUsers />, label: "Donor List", path: "/bloodbank-donors" },
-    { key: "bloodbank-details", icon: <FaBuilding />, label: "Blood Bank Details", path: "/bloodbank-details" },
-    { key: "bloodbank-reports", icon: <FaFileMedical />, label: "Reports", path: "/bloodbank-reports" },
-    { key: "bloodbank-notifications", icon: <FaBell />, label: "Notifications", path: "/bloodbank-notifications" },
-    { key: "bloodbank-profile", icon: <FaUser />, label: "Profile", path: "/bloodbank-profile" },
-  ];
 
   const loadNotifications = useCallback(async () => {
     if (!userId) return;
@@ -113,239 +81,59 @@ export default function BloodBankNotifications() {
     } catch (e) {}
   };
 
-  const w = sidebarCollapsed ? 68 : SIDEBAR_W;
-
   return (
-    <div style={{ display: "flex", minHeight: "100vh", fontFamily: FONT, background: SMOKE }}>
-      {/* Mobile Menu Overlay */}
-      {isMobile && mobileMenuOpen && (
-        <div
-          onClick={() => setMobileMenuOpen(false)}
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: "rgba(0,0,0,0.5)",
-            zIndex: 999
-          }}
-        />
-      )}
-
-      {/* Sidebar */}
-      <aside
-        style={{
-          width: isMobile ? (mobileMenuOpen ? 260 : 0) : w,
-          minHeight: "100vh",
-          background: SIDEBAR_COL,
-          position: "fixed",
-          top: 0,
-          left: 0,
-          zIndex: 1000,
-          display: "flex",
-          flexDirection: "column",
-          transition: "width 0.3s ease",
-          overflowX: "hidden",
-          color: WHITE
-        }}
-      >
-        <div
-          style={{
-            height: 64,
-            borderBottom: `1px solid rgba(255,255,255,0.1)`,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: sidebarCollapsed ? "0 16px" : "0 24px",
-          }}
-        >
-          <div
+    <BloodBankLayout
+      active="bloodbank-notifications"
+      title="Blood Bank Staff Notifications"
+      subtitle="Review hospital forwarded requisitions, donor requests & inventory alerts"
+      breadcrumbs={[{ label: "Blood Bank", path: "/bloodbank-dashboard" }, { label: "Notifications" }]}
+      headerActions={
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <button
+            onClick={() => setShowPrefsModal(true)}
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 12,
-              color: WHITE,
-              fontWeight: 700,
-              fontSize: "1.1rem",
+              gap: 6,
+              padding: "8px 14px",
+              borderRadius: 8,
+              border: `1px solid ${BORDER}`,
+              background: WHITE,
+              color: SLATE,
+              fontSize: "0.82rem",
+              fontWeight: 600,
+              cursor: "pointer",
             }}
           >
-            <FaDroplet style={{ color: RED, fontSize: "1.4rem" }} />
-            {(!sidebarCollapsed || isMobile) && <span>Blood Bank Staff</span>}
-          </div>
-          {!isMobile && (
+            <FaGear />
+            <span>Preferences</span>
+          </button>
+          {unreadCount > 0 && (
             <button
-              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              style={{
-                background: "none",
-                border: "none",
-                color: WHITE,
-                cursor: "pointer",
-                padding: 4,
-                borderRadius: 4,
-              }}
-            >
-              <FaBars />
-            </button>
-          )}
-          {isMobile && (
-            <button
-              onClick={() => setMobileMenuOpen(false)}
-              style={{
-                background: "none",
-                border: "none",
-                color: WHITE,
-                cursor: "pointer",
-                padding: 4,
-                borderRadius: 4,
-              }}
-            >
-              <FaXmark />
-            </button>
-          )}
-        </div>
-
-        <nav style={{ flex: 1, padding: "16px 12px", overflowY: "auto" }}>
-          {nav.map((item) => {
-            const isActive = item.key === "bloodbank-notifications";
-            return (
-              <button
-                key={item.key}
-                onClick={() => {
-                  navigate(item.path);
-                  if (isMobile) setMobileMenuOpen(false);
-                }}
-                style={{
-                  width: "100%",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                  padding: "12px 16px",
-                  borderRadius: 8,
-                  border: "none",
-                  background: isActive ? RED : "transparent",
-                  color: WHITE,
-                  cursor: "pointer",
-                  marginBottom: 4,
-                  fontSize: "0.9rem",
-                  fontWeight: isActive ? 700 : 500,
-                  textAlign: "left"
-                }}
-                onMouseEnter={e => { if (!isActive) e.currentTarget.style.background = "rgba(255,255,255,0.08)"; }}
-                onMouseLeave={e => { if (!isActive) e.currentTarget.style.background = "transparent"; }}
-              >
-                <span style={{ fontSize: "1.1rem", minWidth: 20 }}>{item.icon}</span>
-                {(!sidebarCollapsed || isMobile) && <span>{item.label}</span>}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div style={{ padding: "16px 12px", borderTop: "1px solid rgba(255,255,255,0.1)" }}>
-          <SignOutButton>
-            <button
-              style={{
-                width: "100%",
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                padding: "12px 16px",
-                borderRadius: 8,
-                border: "none",
-                background: "transparent",
-                color: "#F87171",
-                cursor: "pointer",
-                fontSize: "0.9rem"
-              }}
-              onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.08)"}
-              onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-            >
-              <span style={{ fontSize: "1.1rem", minWidth: 20 }}><FaRightFromBracket /></span>
-              {(!sidebarCollapsed || isMobile) && <span>Logout</span>}
-            </button>
-          </SignOutButton>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <main style={{ marginLeft: isMobile ? 0 : w, flex: 1, minHeight: "100vh", display: "flex", flexDirection: "column", transition: "margin-left 0.3s" }}>
-        {/* Top Header */}
-        <header
-          style={{
-            height: 64,
-            background: WHITE,
-            borderBottom: `1px solid ${BORDER}`,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: isMobile ? "0 16px" : "0 32px",
-            position: "sticky",
-            top: 0,
-            zIndex: 100,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            {isMobile && (
-              <button
-                onClick={() => setMobileMenuOpen(true)}
-                style={{ width: 36, height: 36, borderRadius: 8, border: `1px solid ${BORDER}`, background: SMOKE, color: SLATE, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
-              >
-                <FaBars />
-              </button>
-            )}
-            <div>
-              <h1 style={{ fontSize: "1.25rem", fontWeight: 800, color: NAVY2, margin: 0 }}>Blood Bank Staff Notifications</h1>
-              <p style={{ fontSize: "0.78rem", color: SLATE_L, margin: 0 }}>Review hospital forwarded requisitions, donor requests & inventory alerts</p>
-            </div>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <NotificationBell />
-            <button
-              onClick={() => setShowPrefsModal(true)}
+              onClick={handleMarkAllAsRead}
               style={{
                 display: "flex",
                 alignItems: "center",
                 gap: 6,
                 padding: "8px 14px",
                 borderRadius: 8,
-                border: `1px solid ${BORDER}`,
-                background: SMOKE,
-                color: SLATE,
+                background: `${RED}10`,
+                border: `1px solid ${RED}30`,
+                color: RED,
                 fontSize: "0.82rem",
-                fontWeight: 600,
+                fontWeight: 700,
                 cursor: "pointer",
               }}
             >
-              <FaGear />
-              <span>Preferences</span>
+              <FaCheckDouble />
+              <span>Mark All Read</span>
             </button>
-            {unreadCount > 0 && (
-              <button
-                onClick={handleMarkAllAsRead}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: "8px 14px",
-                  borderRadius: 8,
-                  background: `${RED}10`,
-                  border: `1px solid ${RED}30`,
-                  color: RED,
-                  fontSize: "0.82rem",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-              >
-                <FaCheckDouble />
-                <span>Mark All Read</span>
-              </button>
-            )}
-          </div>
-        </header>
-
+          )}
+        </div>
+      }
+    >
         {/* Content Container */}
-        <div style={{ padding: "28px", maxWidth: 1100, width: "100%", margin: "0 auto" }}>
+        <div style={{ padding: 0, maxWidth: 1100, width: "100%", margin: "0 auto" }}>
           {/* Controls Bar */}
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16, marginBottom: 20 }}>
             {/* Tabs */}
@@ -488,12 +276,12 @@ export default function BloodBankNotifications() {
                         <p style={{ margin: "4px 0 10px 0", color: SLATE, fontSize: "0.88rem", lineHeight: 1.45 }}>{notif.message}</p>
 
                         <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: "0.75rem", color: SLATE_L, flexWrap: "wrap" }}>
-                          <span>🕒 {notif.createdAt ? new Date(notif.createdAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : notif.date || "Today"}</span>
+                          <span>{notif.createdAt ? new Date(notif.createdAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : notif.date || "Today"}</span>
                           {notif.senderName && (
-                            <span>👤 From: <strong>{notif.senderName}</strong> {notif.senderRole ? `(${notif.senderRole.replace("_", " ")})` : ""}</span>
+                            <span>From: <strong>{notif.senderName}</strong> {notif.senderRole ? `(${notif.senderRole.replace("_", " ")})` : ""}</span>
                           )}
                           {notif.emailStatus && (
-                            <span>✉️ SMTP Email: <strong style={{ color: notif.emailStatus === "sent" ? "#16A34A" : "#D97706" }}>{notif.emailStatus}</strong></span>
+                            <span>Email: <strong style={{ color: notif.emailStatus === "sent" ? "#16803D" : "#B45309" }}>{notif.emailStatus}</strong></span>
                           )}
                         </div>
                       </div>
@@ -599,10 +387,8 @@ export default function BloodBankNotifications() {
             </div>
           )}
         </div>
-      </main>
-
       {/* Preferences Modal */}
       <NotificationPreferencesModal isOpen={showPrefsModal} onClose={() => setShowPrefsModal(false)} />
-    </div>
+    </BloodBankLayout>
   );
 }

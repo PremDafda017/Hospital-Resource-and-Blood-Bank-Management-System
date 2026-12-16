@@ -1,22 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { useUser, SignOutButton } from "@clerk/clerk-react";
-import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { useUser } from "@clerk/clerk-react";
+import { motion } from "framer-motion";
 import {
-  FaChartLine,
-  FaDroplet,
-  FaPlus,
   FaClock,
-  FaHeartPulse,
   FaAward,
   FaCalendarCheck,
-  FaUsers,
-  FaFileMedical,
-  FaBell,
-  FaUser,
-  FaBuilding,
-  FaBars,
-  FaRightFromBracket,
   FaMagnifyingGlass,
   FaCheck,
   FaXmark,
@@ -28,42 +16,35 @@ import {
   FaEnvelope,
 } from "react-icons/fa6";
 import { useNotification } from "../../contexts/NotificationContext";
-import { breakpoints, animationVariants, useResponsive } from "../../utils/responsiveDesign";
-import NotificationBell from "../../components/NotificationBell";
+import { useResponsive } from "../../utils/responsiveDesign";
+import BloodBankLayout, { BloodBankLoader } from "./BloodBankLayout";
 
-const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
-const RED = "#C41230";
-const GREEN = "#16A34A";
-const BLUE = "#2563EB";
-const YELLOW = "#F59E0B";
-const NAVY = "#0F172A";
-const NAVY2 = "#1E293B";
-const SLATE = "#334155";
+const RED = "#1769AA";
+const DANGER = "#DC3545";
+const GREEN = "#16803D";
+const BLUE = "#1769AA";
+const YELLOW = "#B45309";
+const NAVY2 = "#102A43";
+const SLATE = "#243447";
 const SLATE_L = "#64748B";
-const BORDER = "#E2E8F0";
-const SMOKE = "#F8FAFC";
+const BORDER = "#E5EAF0";
 const WHITE = "#FFFFFF";
-const SIDEBAR_W = 260;
-const SIDEBAR_COL = NAVY;
 
 const BG_COLOR = {
-  "A+": "#16A34A",
+  "A+": "#16803D",
   "A-": "#15803D",
-  "B+": "#2563EB",
-  "B-": "#1D4ED8",
-  "AB+": "#7C3AED",
-  "AB-": "#6D28D9",
-  "O+": RED,
-  "O-": "#8B0000"
+  "B+": "#1769AA",
+  "B-": "#124A78",
+  "AB+": "#0D9488",
+  "AB-": "#0F766E",
+  "O+": "#B45309",
+  "O-": "#DC3545"
 };
 
 function DonationRequests() {
   const { user } = useUser();
-  const navigate = useNavigate();
   const { showNotification } = useNotification();
   const screenSize = useResponsive();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterType, setFilterType] = useState("all");
   const [filterStatus, setFilterStatus] = useState("all");
@@ -76,31 +57,6 @@ function DonationRequests() {
 
   const isMobile = screenSize === 'xs' || screenSize === 'sm';
   const isTablet = screenSize === 'md';
-  const sidebarWidth = isMobile ? 0 : (sidebarCollapsed ? 68 : SIDEBAR_W);
-
-  const nav = [
-    { key:"bloodbank-dashboard", icon:<FaChartLine/>, label:"Dashboard", path:"/bloodbank-dashboard" },
-    { key:"bloodbank-inventory", icon:<FaDroplet/>, label:"Blood Inventory", path:"/bloodbank-inventory" },
-    { key:"bloodbank-add-stock", icon:<FaPlus/>, label:"Add Blood Stock", path:"/bloodbank-add-stock" },
-    { key:"bloodbank-stock-history", icon:<FaClock/>, label:"Stock History", path:"/bloodbank-stock-history" },
-    { key:"bloodbank-requests", icon:<FaHeartPulse/>, label:"Blood Requests", path:"/bloodbank-requests" },
-    { key:"donation-requests", icon:<FaHeartPulse/>, label:"Donation Requests", path:"/donation-requests" },
-    { key:"campaign-management", icon:<FaAward/>, label:"Campaign Management", path:"/campaign-management" },
-    { key:"appointment-management", icon:<FaCalendarCheck/>, label:"Appointments", path:"/appointment-management" },
-    { key:"bloodbank-donors", icon:<FaUsers/>, label:"Donor List", path:"/bloodbank-donors" },
-    { key:"bloodbank-details", icon:<FaBuilding/>, label:"Blood Bank Details", path:"/bloodbank-details" },
-    { key:"bloodbank-reports", icon:<FaFileMedical/>, label:"Reports", path:"/bloodbank-reports" },
-    { key:"bloodbank-notifications", icon:<FaBell/>, label:"Notifications", path:"/bloodbank-notifications" },
-    { key:"bloodbank-profile", icon:<FaUser/>, label:"Profile", path:"/bloodbank-profile" },
-  ];
-
-  const active = "donation-requests";
-
-  const handleLogout = () => {
-    // Clerk will handle the sign out via SignOutButton
-  };
-
-  const w = sidebarCollapsed ? 68 : SIDEBAR_W;
 
   // Initial load & real-time auto-refresh on status update
   useEffect(() => {
@@ -279,7 +235,7 @@ function DonationRequests() {
     const styles = {
       Pending: { bg: `${YELLOW}15`, color: YELLOW, icon: <FaClock /> },
       Approved: { bg: `${GREEN}15`, color: GREEN, icon: <FaCheck /> },
-      Rejected: { bg: `${RED}15`, color: RED, icon: <FaXmark /> },
+      Rejected: { bg: `${DANGER}15`, color: DANGER, icon: <FaXmark /> },
       Completed: { bg: `${BLUE}15`, color: BLUE, icon: <FaCheck /> },
     };
     const style = styles[status] || styles.Pending;
@@ -320,275 +276,25 @@ function DonationRequests() {
 
   if (loading) {
     return (
-      <div style={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        minHeight: "100vh",
-        background: SMOKE,
-      }}>
-        <div style={{ textAlign: "center" }}>
-          <div style={{
-            width: 48,
-            height: 48,
-            border: "3px solid #E2E8F0",
-            borderTopColor: RED,
-            borderRadius: "50%",
-            animation: "spin 1s linear infinite",
-            margin: "0 auto 16px",
-          }} />
-          <p style={{ color: SLATE_L, fontSize: "0.9rem" }}>Loading requests...</p>
-        </div>
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-      </div>
+      <BloodBankLayout
+        active="donation-requests"
+        title="Donation Requests"
+        subtitle="Manage donor appointment and campaign participation requests"
+        breadcrumbs={[{ label: "Blood Bank", path: "/bloodbank-dashboard" }, { label: "Donation Requests" }]}
+      >
+        <BloodBankLoader message="Loading requests..." />
+      </BloodBankLayout>
     );
   }
 
   return (
-    <div style={{ fontFamily: FONT, background: SMOKE, minHeight: "100vh", display: "flex" }}>
-      {/* Sidebar - Hidden on mobile */}
-      {!isMobile && (
-        <aside style={{
-          width:sidebarWidth, minHeight:"100vh", background:SIDEBAR_COL,
-          position:"fixed", top:0, left:0, zIndex:200,
-          display:"flex", flexDirection:"column",
-          transition:"width 0.3s ease"
-        }}>
-          <div style={{
-            height:64, borderBottom:`1px solid rgba(255,255,255,0.1)`,
-            display:"flex", alignItems:"center", justifyContent:"space-between",
-            padding: sidebarCollapsed ? "0 16px" : "0 24px"
-          }}>
-            <div style={{
-              display:"flex", alignItems:"center", gap:12,
-              color:WHITE, fontWeight:700, fontSize:"1.1rem"
-            }}>
-              <FaDroplet style={{ color:RED, fontSize:"1.4rem" }} />
-              {!sidebarCollapsed && <span>Blood Bank Staff</span>}
-            </div>
-            <button onClick={() => setSidebarCollapsed(!sidebarCollapsed)} style={{
-              background:"none", border:"none", color:WHITE,
-              cursor:"pointer", padding:4, borderRadius:4
-            }}>
-              <FaBars />
-            </button>
-          </div>
-
-          <nav style={{ flex:1, padding:"16px 12px", overflowY:"auto" }}>
-            {nav.map((item) => (
-              <button
-                key={item.key}
-                onClick={() => navigate(item.path)}
-                style={{
-                  width:"100%",
-                  display:"flex",
-                  alignItems:"center",
-                  gap:12,
-                  padding:"12px 16px",
-                  borderRadius:8,
-                  border:"none",
-                  background: active === item.key ? RED : "transparent",
-                  color:WHITE,
-                  cursor:"pointer",
-                  transition:"all 0.2s",
-                  fontSize:"0.9rem",
-                  fontWeight:500
-                }}
-                onMouseEnter={e => {
-                  if (active !== item.key) {
-                    e.currentTarget.style.background = `${SLATE}22`;
-                  }
-                }}
-                onMouseLeave={e => {
-                  if (active !== item.key) {
-                    e.currentTarget.style.background = "transparent";
-                  }
-                }}
-              >
-                <span style={{ fontSize:"1.1rem" }}>{item.icon}</span>
-                {!sidebarCollapsed && <span>{item.label}</span>}
-              </button>
-            ))}
-          </nav>
-
-          <div style={{ padding:"16px 12px", borderTop:`1px solid rgba(255,255,255,0.1)` }}>
-            <SignOutButton>
-              <button style={{
-                width:"100%",
-                display:"flex",
-                alignItems:"center",
-                gap:12,
-                padding:"12px 16px",
-                borderRadius:8,
-                border:"none",
-                background:"transparent",
-                color:WHITE,
-                cursor:"pointer",
-                transition:"all 0.2s",
-                fontSize:"0.9rem",
-                fontWeight:500
-              }}
-              onMouseEnter={e => e.currentTarget.style.background = `${SLATE}22`}
-              onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-              >
-                <span style={{ fontSize:"1.1rem" }}><FaRightFromBracket /></span>
-                {!sidebarCollapsed && <span>Logout</span>}
-              </button>
-            </SignOutButton>
-          </div>
-        </aside>
-      )}
-
-      {/* Main Content */}
-      <main style={{ flex:1, marginLeft:sidebarWidth, transition:"margin-left 0.3s ease" }}>
-        {/* Mobile Header */}
-        {isMobile && (
-          <motion.header
-            initial={{ y: -20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            style={{
-              background:WHITE,
-              padding: "12px 16px",
-              borderBottom:`1px solid ${BORDER}`,
-              display:"flex",
-              justifyContent:"space-between",
-              alignItems:"center",
-              position:"sticky",
-              top:0,
-              zIndex:50
-            }}
-          >
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              style={{
-                background:"none",
-                border:"none",
-                cursor:"pointer",
-                padding:8,
-                borderRadius:4,
-                color:NAVY2
-              }}
-            >
-              <FaBars style={{ fontSize:"1.2rem" }} />
-            </button>
-            <h1 style={{ fontSize:"1.1rem", fontWeight:700, color:NAVY2, margin:0 }}>
-              Donation Requests
-            </h1>
-            <NotificationBell />
-          </motion.header>
-        )}
-
-        {/* Desktop Header */}
-        {!isMobile && (
-          <motion.header
-            initial={{ y: -20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            style={{
-              background:WHITE,
-              padding: isTablet ? "12px 20px" : "16px 32px",
-              borderBottom:`1px solid ${BORDER}`,
-              display:"flex",
-              justifyContent:"space-between",
-              alignItems:"center",
-              position:"sticky",
-              top:0,
-              zIndex:50
-            }}
-          >
-            <div style={{ display:"flex", alignItems:"center", gap:16 }}>
-              <div>
-                <h1 style={{ fontSize:isTablet ? "1.2rem" : "1.4rem", fontWeight:700, color:NAVY2, margin:0 }}>Donation Requests</h1>
-                <p style={{ fontSize:isTablet ? "0.8rem" : "0.85rem", color:SLATE_L, margin:"4px 0 0 0" }}>Manage donor appointment and campaign participation requests</p>
-              </div>
-            </div>
-            <NotificationBell />
-          </motion.header>
-        )}
-
-        {/* Mobile Menu Overlay */}
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setMobileMenuOpen(false)}
-              style={{
-                position:"fixed",
-                top:0,
-                left:0,
-                right:0,
-                bottom:0,
-                background:"rgba(0,0,0,0.5)",
-                zIndex:1000
-              }}
-            >
-              <motion.div
-                initial={{ x: -260 }}
-                animate={{ x: 0 }}
-                exit={{ x: -260 }}
-                onClick={(e) => e.stopPropagation()}
-                style={{
-                  width:260,
-                  height:"100%",
-                  background:SIDEBAR_COL,
-                  padding:"16px"
-                }}
-              >
-                <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:24 }}>
-                  <div style={{ display:"flex", alignItems:"center", gap:12, color:WHITE, fontWeight:700 }}>
-                    <FaDroplet style={{ color:RED }} />
-                    <span>Blood Bank</span>
-                  </div>
-                  <button onClick={() => setMobileMenuOpen(false)} style={{ background:"none", border:"none", color:WHITE, cursor:"pointer" }}>
-                    <FaXmark />
-                  </button>
-                </div>
-                {nav.map((item) => (
-                  <button
-                    key={item.key}
-                    onClick={() => { navigate(item.path); setMobileMenuOpen(false); }}
-                    style={{
-                      width:"100%",
-                      display:"flex",
-                      alignItems:"center",
-                      gap:12,
-                      padding:"12px 16px",
-                      borderRadius:8,
-                      border:"none",
-                      background:active === item.key ? `${RED}22` : "transparent",
-                      color:active === item.key ? RED : WHITE,
-                      cursor:"pointer",
-                      marginBottom:8,
-                      fontSize:"0.9rem"
-                    }}
-                  >
-                    {item.icon} {item.label}
-                  </button>
-                ))}
-                <SignOutButton>
-                  <button style={{
-                    width:"100%",
-                    display:"flex",
-                    alignItems:"center",
-                    gap:12,
-                    padding:"12px 16px",
-                    borderRadius:8,
-                    border:"none",
-                    background:"transparent",
-                    color:"#F87171",
-                    cursor:"pointer",
-                    marginTop:16
-                  }}>
-                    <FaRightFromBracket /> Logout
-                  </button>
-                </SignOutButton>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <div style={{ padding:isMobile ? "16px" : isTablet ? "20px" : "32px" }}>
+    <BloodBankLayout
+      active="donation-requests"
+      title="Donation Requests"
+      subtitle="Manage donor appointment and campaign participation requests"
+      breadcrumbs={[{ label: "Blood Bank", path: "/bloodbank-dashboard" }, { label: "Donation Requests" }]}
+    >
+        <div style={{ padding: 0 }}>
           {/* Stats */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -1014,7 +720,7 @@ function DonationRequests() {
                             disabled={submitting}
                             style={{
                               padding: "10px 20px",
-                              background: RED,
+                              background: DANGER,
                               color: WHITE,
                               border: "none",
                               borderRadius: 8,
@@ -1037,8 +743,7 @@ function DonationRequests() {
             </motion.div>
           )}
         </div>
-      </main>
-    </div>
+    </BloodBankLayout>
   );
 }
 

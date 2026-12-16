@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import "./Register.css";
 import { useSignUp } from "@clerk/clerk-react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   FaDroplet,
   FaEye,
@@ -11,22 +12,66 @@ import {
   FaHandHoldingMedical,
   FaUserShield,
   FaCheck,
+  FaEnvelope,
+  FaLock,
+  FaArrowLeft,
+  FaArrowRight,
+  FaShieldHalved,
+  FaTriangleExclamation,
+  FaCircleCheck,
+  FaCircleXmark,
+  FaHeartPulse,
 } from "react-icons/fa6";
 import { useNavigate } from "react-router-dom";
 
 const STEPS = ["Identity", "Role", "Security", "Confirm"];
 
 const ROLES = [
-  { value: "donor", label: "Donor", icon: <FaHandHoldingMedical />, description: "Save lives by donating blood", emoji: "❤️" },
-  { value: "patient", label: "Patient", icon: <FaUser />, description: "Request blood and manage health", emoji: "🧑" },
-  { value: "hospital_staff", label: "Hospital Staff", icon: <FaUserNurse />, description: "Manage hospital operations", emoji: "🏥" },
-  { value: "blood_bank_staff", label: "Blood Bank Staff", icon: <FaUserDoctor />, description: "Manage blood inventory", emoji: "🩸" },
-  { value: "administrator", label: "Administrator", icon: <FaUserShield />, description: "Full system access", emoji: "👑" },
+  {
+    value: "donor",
+    label: "Donor",
+    tag: "Donor Portal",
+    accent: "#1769AA",
+    icon: <FaHandHoldingMedical />,
+    description: "Donate blood, book camps & track impact",
+  },
+  {
+    value: "patient",
+    label: "Patient",
+    tag: "Care Access",
+    accent: "#2563EB",
+    icon: <FaUser />,
+    description: "Request blood units & manage appointments",
+  },
+  {
+    value: "hospital_staff",
+    label: "Hospital Staff",
+    tag: "Clinical Ops",
+    accent: "#0D9488",
+    icon: <FaUserNurse />,
+    description: "Coordinate ward requisitions & stock",
+  },
+  {
+    value: "blood_bank_staff",
+    label: "Blood Bank Staff",
+    tag: "Inventory Hub",
+    accent: "#7C3AED",
+    icon: <FaUserDoctor />,
+    description: "Manage blood bags, screening & dispatch",
+  },
+  {
+    value: "administrator",
+    label: "Administrator",
+    tag: "System Root",
+    accent: "#D97706",
+    icon: <FaUserShield />,
+    description: "Oversee network analytics, users & compliance",
+  },
 ];
 
 function getPasswordStrength(password) {
   if (!password) return { label: "", score: 0, tips: [] };
-  
+
   const tips = [];
   let score = 0;
 
@@ -196,7 +241,7 @@ function Register() {
     } catch (err) {
       console.error("Registration error:", err);
       const errorMessage = err?.errors?.[0]?.message;
-      
+
       // Handle password breach detection
       if (errorMessage?.includes("data breach") || errorMessage?.includes("found in an online data breach")) {
         setShowBreachWarning(true);
@@ -223,59 +268,115 @@ function Register() {
     }
   };
 
+  const initials = (formData.fullName || "HR")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || "")
+    .join("");
+
+  const selectedRoleObj = ROLES.find((r) => r.value === formData.role);
+  const progressPct = ((step + 1) / STEPS.length) * 100;
+
   return (
     <div className="auth-shell">
       {/* LEFT RAIL */}
       <div className="auth-rail">
         <div className="auth-rail-top">
-          <div className="brand-mark">
+          <button type="button" className="brand-mark" onClick={() => navigate("/")}>
             <span className="brand-icon">
               <FaDroplet />
             </span>
-            <span className="brand-name">HRBMS</span>
-          </div>
+            <div className="brand-text-group">
+              <span className="brand-name">HRBMS</span>
+              <span className="brand-tag">HemoCare Grid</span>
+            </div>
+          </button>
+          <span className="rail-status">
+            <span className="pulse-dot" /> 5 Roles Supported
+          </span>
         </div>
 
         <div className="auth-rail-mid">
+          <div className="rail-eyebrow">
+            <FaHeartPulse /> Rapid Onboarding
+          </div>
           <h1 className="rail-heading">
             Built for the
             <br />
-            speed of an emergency.
+            <span className="rail-heading-accent">speed of an emergency.</span>
           </h1>
           <p className="rail-sub">
             Every account links into one live inventory — so a request at 3am
-            finds the nearest unit, instantly.
+            finds the nearest compatible unit, instantly.
           </p>
 
           <ul className="rail-checklist">
             <li>
-              <FaCheck /> Role-based access for every team
+              <span className="rail-checklist-icon"><FaCheck /></span>
+              Role-based access for every medical team
             </li>
             <li>
-              <FaCheck /> Real-time blood stock across sites
+              <span className="rail-checklist-icon"><FaCheck /></span>
+              Real-time blood stock across connected sites
             </li>
             <li>
-              <FaCheck /> AI-assisted demand forecasting
+              <span className="rail-checklist-icon"><FaCheck /></span>
+              Appointment &amp; blood request tracking
             </li>
             <li>
-              <FaCheck /> Audit-ready activity history
+              <span className="rail-checklist-icon"><FaCheck /></span>
+              Audit-ready activity & transfusion history
             </li>
           </ul>
+
+          <div className="rail-step-preview">
+            <div className="rail-preview-head">
+              <span>Registration Progress</span>
+              <strong>Step {step + 1} of {STEPS.length} · {STEPS[step]}</strong>
+            </div>
+            <div className="rail-preview-bar">
+              <div
+                className="rail-preview-bar-fill"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+            <div className="rail-preview-meta">
+              <span>{formData.fullName.trim() || "New HRBMS Member"}</span>
+              <span className="rail-preview-role-pill">
+                {selectedRoleObj ? selectedRoleObj.label : "Role Pending"}
+              </span>
+            </div>
+          </div>
         </div>
 
-        <div className="auth-rail-bottom register-rail-bottom">
-          <span className="rail-status">
-            <span className="pulse-dot" /> 5 roles supported · 1 unified record
-          </span>
+        <div className="register-rail-bottom">
+          <span className="rail-bottom-note">1 unified clinical record</span>
+          <span className="rail-bottom-note">OTP email verified</span>
         </div>
       </div>
 
       {/* RIGHT STAGE */}
       <div className="auth-stage">
-        <div className="auth-card register-card">
+        <div className="auth-stage-topbar register-stage-topbar">
+          <button type="button" className="back-home-btn" onClick={() => navigate("/")}>
+            <FaArrowLeft /> Back to Home
+          </button>
+          <span className="stage-secure-badge">
+            <FaShieldHalved /> 4-Step Verification
+          </span>
+        </div>
+
+        <motion.div
+          className="auth-card register-card"
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+        >
           <div className="auth-card-head">
+            <div className="auth-card-pill">Account Setup</div>
             <h2>Create your account</h2>
-            <p>Start managing healthcare resources</p>
+            <p>Start managing healthcare resources across the HRBMS network.</p>
           </div>
 
           {/* Step progress */}
@@ -292,41 +393,47 @@ function Register() {
             ))}
           </div>
 
-          {error && <div className="auth-alert">{error}</div>}
-          {success && <div className="auth-alert success">{success}</div>}
-          
+          <AnimatePresence>
+            {error && (
+              <motion.div
+                className="auth-alert"
+                role="alert"
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+              >
+                <FaTriangleExclamation className="auth-alert-icon" />
+                <span>{error}</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {success && (
+            <div className="auth-alert success">
+              <FaCircleCheck className="auth-alert-icon" />
+              <span>{success}</span>
+            </div>
+          )}
+
           {showBreachWarning && (
-            <div className="auth-alert warning" style={{ background: "#FEF3C7", border: "1px solid #F59E0B", color: "#92400E" }}>
-              <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
-                <span style={{ fontSize: "1.2rem" }}>⚠️</span>
-                <div style={{ flex: 1 }}>
-                  <strong style={{ display: "block", marginBottom: 4 }}>Password Security Alert</strong>
-                  <p style={{ margin: 0, fontSize: "0.85rem", lineHeight: 1.4 }}>
+            <div className="breach-alert" role="alert">
+              <div className="breach-alert-inner">
+                <FaTriangleExclamation className="breach-alert-icon" />
+                <div>
+                  <h4>Password Security Alert</h4>
+                  <p>
                     This password has been found in online data breaches. For your account safety, please choose a different, more secure password.
                   </p>
-                  <div style={{ marginTop: 8, fontSize: "0.8rem", color: "#78350F" }}>
-                    <strong>Tips for a secure password:</strong>
-                    <ul style={{ margin: "4px 0 0 16px", padding: 0 }}>
-                      <li>Use at least 12 characters</li>
-                      <li>Mix letters, numbers, and symbols</li>
-                      <li>Avoid common words or patterns</li>
-                      <li>Use a unique password for each account</li>
-                    </ul>
-                  </div>
+                  <ul>
+                    <li>Use at least 12 characters</li>
+                    <li>Mix letters, numbers, and symbols</li>
+                    <li>Avoid common words or patterns</li>
+                    <li>Use a unique password for each account</li>
+                  </ul>
                   <button
                     type="button"
+                    className="breach-dismiss-btn"
                     onClick={() => setShowBreachWarning(false)}
-                    style={{
-                      marginTop: 12,
-                      padding: "6px 12px",
-                      background: "#F59E0B",
-                      border: "none",
-                      borderRadius: 6,
-                      color: "white",
-                      fontWeight: 600,
-                      fontSize: "0.8rem",
-                      cursor: "pointer"
-                    }}
                   >
                     I'll use a different password
                   </button>
@@ -336,183 +443,280 @@ function Register() {
           )}
 
           <form onSubmit={handleSubmit} noValidate>
-            {step === 0 && (
-              <div className="step-panel">
-                <div className="field">
-                  <label htmlFor="fullName">Full name</label>
-                  <input
-                    id="fullName"
-                    type="text"
-                    name="fullName"
-                    placeholder="e.g. Aanya Mehta"
-                    value={formData.fullName}
-                    onChange={handleChange}
-                  />
-                </div>
+            <AnimatePresence mode="wait">
+              {step === 0 && (
+                <motion.div
+                  key="step-0"
+                  className="step-panel"
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -12 }}
+                  transition={{ duration: 0.22 }}
+                >
+                  <div className="field">
+                    <label htmlFor="fullName">Full name</label>
+                    <div className="input-icon-wrap">
+                      <FaUser className="input-leading-icon" />
+                      <input
+                        id="fullName"
+                        type="text"
+                        name="fullName"
+                        className="has-leading-icon"
+                        placeholder="e.g. Aanya Mehta"
+                        value={formData.fullName}
+                        onChange={handleChange}
+                      />
+                    </div>
+                  </div>
 
-                <div className="field">
-                  <label htmlFor="email">Email address</label>
-                  <input
-                    id="email"
-                    type="email"
-                    name="email"
-                    placeholder="you@hospital.org"
-                    value={formData.email}
-                    onChange={handleChange}
-                  />
-                </div>
-              </div>
-            )}
+                  <div className="field">
+                    <label htmlFor="email">Email address</label>
+                    <div className="input-icon-wrap">
+                      <FaEnvelope className="input-leading-icon" />
+                      <input
+                        id="email"
+                        type="email"
+                        name="email"
+                        className="has-leading-icon"
+                        placeholder="you@hospital.org"
+                        value={formData.email}
+                        onChange={handleChange}
+                      />
+                    </div>
+                    <p className="field-helper">
+                      A 6-digit verification code will be sent to this address.
+                    </p>
+                  </div>
+                </motion.div>
+              )}
 
-            {step === 1 && (
-              <div className="step-panel">
-                <span className="step-panel-label">Select your role</span>
-                <div className="role-grid">
-                  {ROLES.map((r) => (
-                    <button
-                      type="button"
-                      key={r.value}
-                      className={`role-card ${formData.role === r.value ? "selected" : ""}`}
-                      onClick={() => selectRole(r.value)}
-                    >
-                      <div className="role-card-content">
-                        <div className="role-icon-wrapper">
-                          <span className="role-icon">{r.icon}</span>
-                          {formData.role === r.value && <span className="role-checkmark"><FaCheck /></span>}
+              {step === 1 && (
+                <motion.div
+                  key="step-1"
+                  className="step-panel"
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -12 }}
+                  transition={{ duration: 0.22 }}
+                >
+                  <div className="step-panel-label">
+                    <span>Select your workspace role</span>
+                    <span className="step-panel-sub">Determines console permissions</span>
+                  </div>
+                  <div className="role-grid">
+                    {ROLES.map((r) => (
+                      <button
+                        type="button"
+                        key={r.value}
+                        style={{ "--role-accent": r.accent }}
+                        className={`role-card ${formData.role === r.value ? "selected" : ""}`}
+                        onClick={() => selectRole(r.value)}
+                      >
+                        <div className="role-card-content">
+                          <div className="role-icon-wrapper">
+                            <span className="role-icon">{r.icon}</span>
+                            {formData.role === r.value && (
+                              <span className="role-checkmark">
+                                <FaCheck />
+                              </span>
+                            )}
+                          </div>
+                          <div className="role-info">
+                            <div className="role-header-row">
+                              <span className="role-label">{r.label}</span>
+                              <span className="role-badge-tag">{r.tag}</span>
+                            </div>
+                            <span className="role-description">{r.description}</span>
+                          </div>
                         </div>
-                        <div className="role-info">
-                          <span className="role-emoji">{r.emoji}</span>
-                          <span className="role-label">{r.label}</span>
-                          <span className="role-description">{r.description}</span>
+                      </button>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+
+              {step === 2 && (
+                <motion.div
+                  key="step-2"
+                  className="step-panel"
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -12 }}
+                  transition={{ duration: 0.22 }}
+                >
+                  <div className="field">
+                    <label htmlFor="password">Password</label>
+                    <div className="field-with-action input-icon-wrap">
+                      <FaLock className="input-leading-icon" />
+                      <input
+                        id="password"
+                        type={showPassword ? "text" : "password"}
+                        name="password"
+                        className="has-leading-icon has-trailing-action"
+                        placeholder="Create a strong password"
+                        value={formData.password}
+                        onChange={handleChange}
+                      />
+                      <button
+                        type="button"
+                        className="field-action"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                      >
+                        {showPassword ? <FaEyeSlash /> : <FaEye />}
+                      </button>
+                    </div>
+                    {formData.password && (
+                      <div className="strength-meter-wrap">
+                        <div className="strength-segments">
+                          {[1, 2, 3, 4].map((seg) => (
+                            <span
+                              key={seg}
+                              className={`strength-seg ${
+                                strength.score >= seg ? `active s${strength.score}` : ""
+                              }`}
+                            />
+                          ))}
                         </div>
+                        <div className="strength-meta-row">
+                          <span className="strength-caption">Password strength</span>
+                          <span className={`strength-text s${strength.score}`}>
+                            {strength.label}
+                          </span>
+                        </div>
+                        {strength.tips.length > 0 && (
+                          <div className="password-tips-box">
+                            <strong>To strengthen your password:</strong>
+                            <ul>
+                              {strength.tips.map((tip, i) => (
+                                <li key={i}>{tip}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
                       </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+                    )}
+                  </div>
 
-            {step === 2 && (
-              <div className="step-panel">
-                <div className="field">
-                  <label htmlFor="password">Password</label>
-                  <div className="field-with-action">
+                  <div className="field">
+                    <label htmlFor="confirmPassword">Confirm password</label>
+                    <div className="field-with-action input-icon-wrap">
+                      <FaShieldHalved className="input-leading-icon" />
+                      <input
+                        id="confirmPassword"
+                        type={showConfirm ? "text" : "password"}
+                        name="confirmPassword"
+                        className="has-leading-icon has-trailing-action"
+                        placeholder="Re-enter password"
+                        value={formData.confirmPassword}
+                        onChange={handleChange}
+                      />
+                      <button
+                        type="button"
+                        className="field-action"
+                        onClick={() => setShowConfirm(!showConfirm)}
+                        aria-label={showConfirm ? "Hide password" : "Show password"}
+                      >
+                        {showConfirm ? <FaEyeSlash /> : <FaEye />}
+                      </button>
+                    </div>
+                    {formData.confirmPassword && (
+                      <div
+                        className={`match-indicator ${
+                          formData.password === formData.confirmPassword
+                            ? "is-match"
+                            : "is-mismatch"
+                        }`}
+                      >
+                        {formData.password === formData.confirmPassword ? (
+                          <>
+                            <FaCircleCheck /> Passwords match
+                          </>
+                        ) : (
+                          <>
+                            <FaCircleXmark /> Passwords do not match
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+
+              {step === 3 && (
+                <motion.div
+                  key="step-3"
+                  className="step-panel"
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -12 }}
+                  transition={{ duration: 0.22 }}
+                >
+                  <div className="review-credential-card">
+                    <div className="credential-card-top">
+                      <div className="credential-avatar">{initials || "HR"}</div>
+                      <div className="credential-identity">
+                        <strong>{formData.fullName || "HRBMS User"}</strong>
+                        <span>HRBMS Access Credential</span>
+                      </div>
+                      <span className="credential-role-chip">
+                        {formData.role.replace(/_/g, " ") || "—"}
+                      </span>
+                    </div>
+
+                    <div className="review-row">
+                      <span>Email address</span>
+                      <strong>{formData.email || "—"}</strong>
+                    </div>
+                    <div className="review-row">
+                      <span>Workspace Role</span>
+                      <strong style={{ textTransform: "capitalize" }}>
+                        {formData.role.replace(/_/g, " ") || "—"}
+                      </strong>
+                    </div>
+                    <div className="review-row">
+                      <span>Verification</span>
+                      <strong>6-Digit Email OTP</strong>
+                    </div>
+                  </div>
+
+                  <label className="terms-card">
                     <input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      name="password"
-                      placeholder="Create a password"
-                      value={formData.password}
+                      type="checkbox"
+                      name="terms"
+                      checked={formData.terms}
                       onChange={handleChange}
                     />
-                    <button
-                      type="button"
-                      className="field-action"
-                      onClick={() => setShowPassword(!showPassword)}
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                    >
-                      {showPassword ? <FaEyeSlash /> : <FaEye />}
-                    </button>
-                  </div>
-                  {formData.password && (
-                    <>
-                      <div className="strength-track">
-                        <div className={`strength-fill s${strength.score}`} />
-                        <span className={`strength-text s${strength.score}`}>
-                          {strength.label}
-                        </span>
-                      </div>
-                      {strength.tips.length > 0 && (
-                        <div style={{ 
-                          marginTop: 8, 
-                          padding: "8px 12px", 
-                          background: "#FEF3C7", 
-                          border: "1px solid #F59E0B", 
-                          borderRadius: 6, 
-                          fontSize: "0.75rem", 
-                          color: "#92400E" 
-                        }}>
-                          <strong>To strengthen your password:</strong>
-                          <ul style={{ margin: "4px 0 0 12px", padding: 0 }}>
-                            {strength.tips.map((tip, i) => (
-                              <li key={i}>{tip}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-
-                <div className="field">
-                  <label htmlFor="confirmPassword">Confirm password</label>
-                  <div className="field-with-action">
-                    <input
-                      id="confirmPassword"
-                      type={showConfirm ? "text" : "password"}
-                      name="confirmPassword"
-                      placeholder="Re-enter password"
-                      value={formData.confirmPassword}
-                      onChange={handleChange}
-                    />
-                    <button
-                      type="button"
-                      className="field-action"
-                      onClick={() => setShowConfirm(!showConfirm)}
-                      aria-label={showConfirm ? "Hide password" : "Show password"}
-                    >
-                      {showConfirm ? <FaEyeSlash /> : <FaEye />}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {step === 3 && (
-              <div className="step-panel">
-                <div className="review-box">
-                  <div className="review-row">
-                    <span>Name</span>
-                    <strong>{formData.fullName || "—"}</strong>
-                  </div>
-                  <div className="review-row">
-                    <span>Email</span>
-                    <strong>{formData.email || "—"}</strong>
-                  </div>
-                  <div className="review-row">
-                    <span>Role</span>
-                    <strong style={{ textTransform: "capitalize" }}>
-                      {formData.role.replace("_", " ") || "—"}
-                    </strong>
-                  </div>
-                </div>
-
-                <label className="checkbox-row terms-row">
-                  <input
-                    type="checkbox"
-                    name="terms"
-                    checked={formData.terms}
-                    onChange={handleChange}
-                  />
-                  <span>I accept the Terms & Conditions and Privacy Policy</span>
-                </label>
-              </div>
-            )}
+                    <span>
+                      I accept the <strong>Terms & Conditions</strong> and <strong>Privacy Policy</strong> for handling clinical network data.
+                    </span>
+                  </label>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <div className="step-actions">
               {step > 0 && (
                 <button type="button" className="btn-ghost" onClick={goBack}>
-                  Back
+                  <FaArrowLeft /> Back
                 </button>
               )}
 
               {step < STEPS.length - 1 ? (
                 <button type="button" className="btn-primary" onClick={goNext}>
-                  Continue
+                  <span>Continue</span>
+                  <FaArrowRight />
                 </button>
               ) : (
                 <button className="btn-primary" disabled={loading}>
-                  {loading ? <span className="btn-spinner" /> : "Create account"}
+                  {loading ? (
+                    <span className="btn-spinner" />
+                  ) : (
+                    <>
+                      <span>Create account</span>
+                      <FaCheck />
+                    </>
+                  )}
                 </button>
               )}
             </div>
@@ -520,10 +724,14 @@ function Register() {
 
           <div className="auth-card-foot">
             Already have an account?
-            <button className="link-accent" onClick={() => navigate("/login")}>
+            <button type="button" className="link-accent" onClick={() => navigate("/login")}>
               Sign in
             </button>
           </div>
+        </motion.div>
+
+        <div className="auth-trust-note">
+          <FaShieldHalved /> Encrypted Onboarding · Clerk Verification
         </div>
       </div>
     </div>

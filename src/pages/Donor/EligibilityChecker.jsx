@@ -22,16 +22,16 @@ import {
 import { useNotification } from "../../contexts/NotificationContext";
 
 const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
-const RED = "#C41230";
-const GREEN = "#16A34A";
-const BLUE = "#2563EB";
-const YELLOW = "#F59E0B";
-const NAVY = "#0F172A";
-const NAVY2 = "#1E293B";
-const SLATE = "#334155";
+const RED = "#1769AA";
+const GREEN = "#16803D";
+const BLUE = "#1769AA";
+const YELLOW = "#B45309";
+const NAVY = "#102A43";
+const NAVY2 = "#102A43";
+const SLATE = "#243447";
 const SLATE_L = "#64748B";
-const BORDER = "#E2E8F0";
-const SMOKE = "#F8FAFC";
+const BORDER = "#E5EAF0";
+const SMOKE = "#F5F9FD";
 const WHITE = "#FFFFFF";
 
 const EligibilityChecker = () => {

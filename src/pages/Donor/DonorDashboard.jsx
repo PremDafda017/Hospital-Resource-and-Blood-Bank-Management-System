@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { useUser, SignOutButton } from "@clerk/clerk-react";
+import { useUser } from "@clerk/clerk-react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import DonorLayout, { DonorLoader } from "./DonorLayout";
 import {
   FaHandHoldingHeart,
   FaCertificate,
@@ -34,34 +34,32 @@ import AppointmentManagement from "./AppointmentManagement";
 import DonationHistory from "./DonationHistory";
 import CertificateGenerator from "./CertificateGenerator";
 import Notifications from "./Notifications";
-import NotificationBell from "../../components/NotificationBell";
+import { motion } from "framer-motion";
+import { ErrorState, StatusBadge } from "../../components/clinical/ClinicalPrimitives";
 import { useNotification } from "../../contexts/NotificationContext";
 import { apiFetch } from "../../utils/apiConfig";
 
 const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
-const RED = "#C41230";
-const RED_DK = "#8B0000";
-const RED_GL = "rgba(196,18,48,0.12)";
-const NAVY = "#0F172A";
-const NAVY2 = "#1E293B";
-const SLATE = "#334155";
+const RED = "#DC3545";
+const MED_BLUE = "#1769AA";
+const TEAL = "#16A6A1";
+const NAVY2 = "#102A43";
+const SLATE = "#243447";
 const SLATE_L = "#64748B";
-const BORDER = "#E2E8F0";
-const SMOKE = "#F8FAFC";
+const BORDER = "#E5EAF0";
+const SMOKE = "#F5F9FD";
 const WHITE = "#FFFFFF";
-const GREEN = "#16A34A";
-const SIDEBAR_W = 260;
-const SIDEBAR_COL = NAVY;
+const GREEN = "#16803D";
 
 const BG_COLOR = {
-  "A+": "#16A34A",
-  "A-": "#15803D",
-  "B+": "#2563EB",
-  "B-": "#1D4ED8",
-  "AB+": "#7C3AED",
-  "AB-": "#6D28D9",
-  "O+": RED,
-  "O-": RED_DK
+  "A+": "#1769AA",
+  "A-": "#124A78",
+  "B+": "#16A6A1",
+  "B-": "#0F766E",
+  "AB+": "#6D28D9",
+  "AB-": "#5B21B6",
+  "O+": "#B45309",
+  "O-": "#DC3545"
 };
 
 function DonorDashboard() {
@@ -69,10 +67,8 @@ function DonorDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
   const [loading, setLoading] = useState(true);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const [isTablet, setIsTablet] = useState(window.innerWidth >= 768 && window.innerWidth < 1024);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeView, setActiveView] = useState("dashboard");
 
   useEffect(() => {
@@ -90,50 +86,32 @@ function DonorDashboard() {
     }
   }, [location.state]);
 
-  const nav = [
-    { key: "dashboard", icon: <FaHouse />, label: "Dashboard", path: "/donor-dashboard" },
-    { key: "eligibility", icon: <FaHeartPulse />, label: "Eligibility Checker", path: "/donor-dashboard" },
-    { key: "campaigns", icon: <FaBullhorn />, label: "Campaigns", path: "/donor-dashboard" },
-    { key: "appointments", icon: <FaCalendar />, label: "My Appointments", path: "/donor-dashboard" },
-    { key: "history", icon: <FaClockRotateLeft />, label: "Donation History", path: "/donor-dashboard" },
-    { key: "certificates", icon: <FaCertificate />, label: "Certificates", path: "/donor-dashboard" },
-    { key: "notifications", icon: <FaBell />, label: "Notifications", path: "/donor-dashboard" },
-    { key: "profile", icon: <FaUser />, label: "My Profile", path: "/donor-profile" },
-  ];
+  const handleDonorNav = (item) => {
+    if (item.key === "profile") {
+      navigate(item.path);
+    } else {
+      setActiveView(item.key);
+    }
+  };
 
-  const w = sidebarCollapsed ? 68 : SIDEBAR_W;
-
-  // Donor data - initialize with mock data for display
-  const [donorProfile, setDonorProfile] = useState({
-    bloodGroup: "O+",
-    totalDonations: 5,
-    profile: { bloodGroup: "O+" }
-  });
-  const [donorApplication, setDonorApplication] = useState({ status: "Verified" });
-  const [donationHistory, setDonationHistory] = useState([
-    { _id: 1, bloodBankName: "City Hospital", date: "2023-12-01", bloodGroup: "O+", status: "Completed" },
-    { _id: 2, bloodBankName: "Red Cross Center", date: "2023-09-15", bloodGroup: "O+", status: "Completed" }
-  ]);
-  const [upcomingAppointments, setUpcomingAppointments] = useState([
-    { _id: 1, bloodBankName: "City Blood Bank", date: "2024-01-15", time: "10:00 AM", status: "Scheduled" }
-  ]);
-  const [notifications, setNotifications] = useState([
-    { id: 1, message: "Welcome to the Donor Portal", time: "Just now", read: false },
-    { id: 2, message: "You are eligible to donate blood", time: "2 hours ago", read: true },
-  ]);
-  const [certificates, setCertificates] = useState([
-    { _id: 1, certificateNumber: "CERT-001", donationDate: "2023-12-01", status: "Verified" }
-  ]);
+  // Donor data loaded from backend API (no fabricated defaults)
+  const [donorProfile, setDonorProfile] = useState(null);
+  const [donorApplication, setDonorApplication] = useState(null);
+  const [donationHistory, setDonationHistory] = useState([]);
+  const [upcomingAppointments, setUpcomingAppointments] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [certificates, setCertificates] = useState([]);
   const [rewards, setRewards] = useState(null);
   const [emergencyRequests, setEmergencyRequests] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
-  const [eligibility, setEligibility] = useState({ eligible: true, nextEligibleDate: "Eligible Now" });
-  
-  // Dashboard summary data - initialize with default values
-  const [eligibilityStatus, setEligibilityStatus] = useState("Eligible");
-  const [isEligible, setIsEligible] = useState(true);
-  const [lastDonationDate, setLastDonationDate] = useState("2023-12-01");
-  const [nextEligibleDate, setNextEligibleDate] = useState("Eligible Now");
+  const [eligibility, setEligibility] = useState(null);
+  const [loadError, setLoadError] = useState("");
+
+  // Dashboard summary state
+  const [eligibilityStatus, setEligibilityStatus] = useState("Pending Review");
+  const [isEligible, setIsEligible] = useState(false);
+  const [lastDonationDate, setLastDonationDate] = useState("—");
+  const [nextEligibleDate, setNextEligibleDate] = useState("—");
 
   const { refreshTrigger } = useNotification();
 
@@ -212,31 +190,7 @@ function DonorDashboard() {
       } catch (_) {}
     } catch (error) {
       console.error('Error loading donor data:', error);
-      // Set default values on error
-      setDonorProfile({
-        bloodGroup: "Not Set",
-        totalDonations: 0,
-        lastDonationDate: null,
-        nextEligibleDate: null,
-      });
-      // Set mock data for display
-      setUpcomingAppointments([
-        { _id: 1, bloodBankName: "City Blood Bank", date: "2024-01-15", time: "10:00 AM", status: "Scheduled" }
-      ]);
-      setDonationHistory([
-        { _id: 1, bloodBankName: "City Hospital", date: "2023-12-01", bloodGroup: "O+", status: "Completed" }
-      ]);
-      setCertificates([
-        { _id: 1, certificateNumber: "CERT-001", donationDate: "2023-12-01", status: "Verified" }
-      ]);
-      setNotifications([
-        { id: 1, message: "Welcome to the Donor Portal", time: "Just now", read: false },
-        { id: 2, message: "You are eligible to donate blood", time: "2 hours ago", read: true },
-      ]);
-      setEligibilityStatus("Eligible");
-      setIsEligible(true);
-      setLastDonationDate("2023-12-01");
-      setNextEligibleDate("Eligible Now");
+      setLoadError('Unable to reach the donor service right now. Please retry shortly.');
     } finally {
       setLoading(false);
     }
@@ -359,318 +313,90 @@ function DonorDashboard() {
   };
 
   if (loading) {
-    return (
-      <div style={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        minHeight: "100vh",
-        background: SMOKE,
-      }}>
-        <div style={{ textAlign: "center" }}>
-          <div style={{
-            width: 48,
-            height: 48,
-            border: "3px solid #E2E8F0",
-            borderTopColor: RED,
-            borderRadius: "50%",
-            animation: "spin 1s linear infinite",
-            margin: "0 auto 16px",
-          }} />
-          <p style={{ color: SLATE_L, fontSize: "0.9rem" }}>Loading your dashboard...</p>
-        </div>
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-      </div>
-    );
+    return <DonorLoader message="Loading your donor portal..." />;
   }
 
+  const viewTitles = {
+    dashboard: "Donor Dashboard",
+    eligibility: "Pre-Donation Eligibility Check",
+    campaigns: "Donation Campaigns",
+    appointments: "My Donation Appointments",
+    history: "Donation History",
+    certificates: "Donation Certificates",
+    notifications: "Donor Notifications",
+  };
+
   return (
-    <div style={{ display:"flex", minHeight:"100vh", fontFamily:FONT }}>
-      {/* Mobile Menu Overlay */}
-      <AnimatePresence>
-        {isMobile && mobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setMobileMenuOpen(false)}
-            style={{
-              position: "fixed",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              background: "rgba(0,0,0,0.5)",
-              zIndex: 999
-            }}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Sidebar */}
-      <aside style={{
-        width: isMobile ? (mobileMenuOpen ? 260 : 0) : w,
-        background:SIDEBAR_COL, color:WHITE,
-        display:"flex", flexDirection:"column", transition:"width 0.3s ease",
-        position: isMobile ? "fixed" : "fixed", height:"100vh", zIndex:1000,
-        overflowX: "hidden"
-      }}>
-        <div style={{
-          padding: sidebarCollapsed ? "0 16px" : "0 24px",
-          height:64, display:"flex", alignItems:"center", justifyContent:"space-between",
-          borderBottom:"1px solid rgba(255,255,255,0.1)"
-        }}>
-          <div style={{
-            display:"flex", alignItems:"center", gap:12,
-            color:WHITE, fontWeight:700, fontSize:"1.1rem"
-          }}>
-            <FaDroplet style={{ color:RED, fontSize:"1.4rem" }} />
-            {!sidebarCollapsed && <span>Donor Portal</span>}
-          </div>
-          <button onClick={() => setSidebarCollapsed(!sidebarCollapsed)} style={{
-            background:"none", border:"none", color:WHITE,
-            cursor:"pointer", padding:4, borderRadius:4
-          }}>
-            <FaBars />
-          </button>
-        </div>
-
-        <nav style={{ flex:1, padding:"16px 12px", overflowY:"auto" }}>
-          {nav.map((item) => (
-            <button
-              key={item.key}
-              onClick={() => {
-                if (item.key === "profile") {
-                  navigate(item.path);
-                } else {
-                  setActiveView(item.key);
-                }
-              }}
-              style={{
-                width:"100%",
-                display:"flex",
-                alignItems:"center",
-                gap:12,
-                padding:"12px 16px",
-                borderRadius:8,
-                border:"none",
-                background: activeView === item.key ? RED : "transparent",
-                color:WHITE,
-                cursor:"pointer",
-                marginBottom:4,
-                transition:"all 0.2s",
-                fontSize: "0.9rem"
-              }}
-              onMouseEnter={e => {
-                if (activeView !== item.key) e.currentTarget.style.background = "rgba(255,255,255,0.1)";
-              }}
-              onMouseLeave={e => {
-                if (activeView !== item.key) e.currentTarget.style.background = "transparent";
-              }}
-            >
-              <span style={{ fontSize:"1.1rem", minWidth:20 }}>{item.icon}</span>
-              {!sidebarCollapsed && <span>{item.label}</span>}
-            </button>
-          ))}
-        </nav>
-
-        <div style={{ padding:"16px 12px", borderTop:"1px solid rgba(255,255,255,0.1)" }}>
-          <SignOutButton>
-            <button style={{
-              width:"100%",
-              display:"flex",
-              alignItems:"center",
-              gap:12,
-              padding:"12px 16px",
-              borderRadius:8,
-              border:"none",
-              background:"transparent",
-              color:WHITE,
-              cursor:"pointer",
-              fontSize:"0.9rem",
-              transition:"all 0.2s"
-            }}
-            onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.1)"}
-            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-            >
-              <span style={{ fontSize:"1.1rem" }}><FaRightFromBracket /></span>
-              {!sidebarCollapsed && <span>Logout</span>}
-            </button>
-          </SignOutButton>
-        </div>
-      </aside>
-
-      {/* Main Content */}
-      <main style={{ marginLeft: isMobile ? 0 : w, flex:1, minHeight:"100vh", background:SMOKE, overflowX:"hidden" }}>
-        <div style={{ padding: isMobile ? "16px" : "24px 32px", maxWidth:"100%", overflowX:"hidden" }}>
-          {/* Mobile Header */}
-          {isMobile && (
-            <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-              style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:24 }}
-            >
-              <button
-                onClick={() => setMobileMenuOpen(true)}
-                style={{
-                  background: WHITE,
-                  border: `1px solid ${BORDER}`,
-                  padding: "10px",
-                  borderRadius: 8,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center"
-                }}
-              >
-                <FaBars style={{ fontSize: "1.2rem", color: NAVY2 }} />
-              </button>
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <NotificationBell onNavigateToAll={() => setActiveView("notifications")} />
-                <div style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  color: NAVY2,
-                  fontWeight: 700,
-                  fontSize: "1rem"
-                }}>
-                  <FaDroplet style={{ color: RED, fontSize: "1.2rem" }} />
-                  <span>HRBMS</span>
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {/* Welcome Section */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            style={{ marginBottom: isMobile ? 24 : 32, display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16 }}
+    <DonorLayout
+      active={activeView}
+      onSelectNav={handleDonorNav}
+      title={viewTitles[activeView] || "Donor Dashboard"}
+      subtitle={`Welcome, ${user?.firstName || "Donor"} — manage your donations, appointments, and certificates`}
+      headerActions={
+        donorApplication?.status === "Verified" ? (
+          <button
+            type="button"
+            className="cl-btn cl-btn-primary"
+            onClick={() => navigate("/donor-profile")}
           >
-            <div>
-              <h1 style={{ fontSize: isMobile ? "1.75rem" : "2.25rem", fontWeight: 800, color: NAVY2, marginBottom: 8 }}>
-                Welcome, {user?.firstName || "Donor"}
-              </h1>
-              <p style={{ fontSize: isMobile ? "0.95rem" : "1rem", color: SLATE_L, marginBottom: 16 }}>
-                {donorApplication?.status === "Pending Verification" 
-                  ? "Your application is under review. We'll notify you once verified."
-                  : donorApplication?.status === "Rejected"
-                  ? `Your application was rejected. Reason: ${donorApplication.rejectionReason}`
-                  : "Thank you for your contribution to saving lives."
-                }
-              </p>
-              {donorApplication?.status === "Verified" && (
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => navigate("/donor-profile")}
-                  style={{
-                    background: RED,
-                    color: WHITE,
-                    border: "none",
-                    borderRadius: 10,
-                    padding: isMobile ? "12px 20px" : "12px 24px",
-                    fontSize: isMobile ? "0.85rem" : "0.95rem",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8
-                  }}
-                >
-                  <FaCircleCheck />
-                  Update Profile
-                </motion.button>
-              )}
+            <FaCircleCheck aria-hidden="true" />
+            <span>Update Profile</span>
+          </button>
+        ) : null
+      }
+    >
+      {loadError && (
+        <div style={{ marginBottom: 20 }}>
+          <ErrorState message={loadError} onRetry={loadDonorData} />
+        </div>
+      )}
+
+      {donorApplication?.status === "Pending Verification" && (
+        <div
+          style={{
+            background: "#FFFBEB",
+            border: "1px solid #FDE68A",
+            borderRadius: 12,
+            padding: 18,
+            marginBottom: 20,
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
+          }}
+        >
+          <FaHourglass size={20} color="#B45309" aria-hidden="true" />
+          <div>
+            <div style={{ fontWeight: 700, color: "#102A43" }}>Application Under Review</div>
+            <div style={{ fontSize: "0.88rem", color: "#64748B" }}>
+              Your donor application is being reviewed by the blood bank team.
             </div>
-            {!isMobile && (
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <NotificationBell onNavigateToAll={() => setActiveView("notifications")} />
-              </div>
-            )}
-          </motion.div>
+          </div>
+        </div>
+      )}
 
-          {/* Application Status Banner */}
-          {donorApplication && donorApplication.status === "Pending Verification" && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              style={{
-                background: "#FEF3C7",
-                border: "2px solid #F59E0B",
-                borderRadius: 12,
-                padding: "20px",
-                marginBottom: 24,
-                display: "flex",
-                alignItems: "center",
-                gap: 16,
-              }}
-            >
-              <div style={{
-                width: 48,
-                height: 48,
-                borderRadius: "50%",
-                background: "#F59E0B20",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: "#F59E0B",
-                fontSize: "1.5rem",
-              }}>
-                <FaHourglass />
-              </div>
-              <div style={{ flex: 1 }}>
-                <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "#92400E", margin: "0 0 4px 0" }}>
-                  Application Under Review
-                </h3>
-                <p style={{ fontSize: "0.9rem", color: "#B45309", margin: 0 }}>
-                  Your donor application is being reviewed by our medical team. This process typically takes 1-2 business days.
-                </p>
-              </div>
-            </motion.div>
-          )}
-
-          {donorApplication && donorApplication.status === "Rejected" && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              style={{
-                background: "#FEE2E2",
-                border: "2px solid #DC2626",
-                borderRadius: 12,
-                padding: "20px",
-                marginBottom: 24,
-                display: "flex",
-                alignItems: "center",
-                gap: 16,
-              }}
-            >
-              <div style={{
-                width: 48,
-                height: 48,
-                borderRadius: "50%",
-                background: "#DC262620",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: "#DC2626",
-                fontSize: "1.5rem",
-              }}>
-                <FaTriangleExclamation />
-              </div>
-              <div style={{ flex: 1 }}>
-                <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "#991B1B", margin: "0 0 4px 0" }}>
-                  Application Rejected
-                </h3>
-                <p style={{ fontSize: "0.9rem", color: "#B91C1C", margin: 0 }}>
-                  Reason: {donorApplication.rejectionReason || "Not specified"}
-                </p>
-              </div>
-            </motion.div>
-          )}
+      {donorApplication?.status === "Rejected" && (
+        <div
+          role="alert"
+          style={{
+            background: "#FFF1F2",
+            border: "1px solid #FECDD3",
+            borderRadius: 12,
+            padding: 18,
+            marginBottom: 20,
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
+          }}
+        >
+          <FaTriangleExclamation size={20} color="#DC3545" aria-hidden="true" />
+          <div>
+            <div style={{ fontWeight: 700, color: "#102A43" }}>Application Not Approved</div>
+            <div style={{ fontSize: "0.88rem", color: "#64748B" }}>
+              Reason: {donorApplication.rejectionReason || "Not specified"}
+            </div>
+          </div>
+        </div>
+      )}
 
           {/* Render different views based on activeView */}
           {activeView === "dashboard" && (
@@ -708,7 +434,7 @@ function DonorDashboard() {
                   transition={{ duration: 0.3, delay: 0.3 }}
                   whileHover={{ scale: 1.02, y: -2 }}
                 >
-                  <StatCard icon={<FaHandHoldingHeart />} value={donorProfile?.totalDonations || 0} label="Total Donations" color="#C41230" />
+                  <StatCard icon={<FaHandHoldingHeart />} value={donorProfile?.totalDonations || 0} label="Total Donations" color={MED_BLUE} />
                 </motion.div>
                 <motion.div
                   initial={{ opacity: 0, scale: 0.9 }}
@@ -788,7 +514,7 @@ function DonorDashboard() {
                   <button
                     onClick={() => navigate("/donor-profile")}
                     style={{
-                      background: RED,
+                      background: MED_BLUE,
                       color: WHITE,
                       border: "none",
                       borderRadius: 8,
@@ -824,7 +550,7 @@ function DonorDashboard() {
                     style={{
                       background:"transparent",
                       border:"none",
-                      color:RED,
+                      color:MED_BLUE,
                       fontSize:"0.85rem",
                       fontWeight:600,
                       cursor:"pointer",
@@ -844,7 +570,7 @@ function DonorDashboard() {
                       onClick={() => setActiveView("appointments")}
                       style={{
                         marginTop:16,
-                        background:RED,
+                        background:MED_BLUE,
                         color:WHITE,
                         border:"none",
                         borderRadius:8,
@@ -1128,9 +854,9 @@ function DonorDashboard() {
                         <span style={{ color:SLATE_L, fontSize:"0.9rem" }}>Total Donations</span>
                         <span style={{ fontWeight:700, color:NAVY2, fontSize:"1.1rem" }}>{donorProfile?.totalDonations || 0}</span>
                       </div>
-                      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-                        <span style={{ color:SLATE_L, fontSize:"0.9rem" }}>Lives Saved</span>
-                        <span style={{ fontWeight:700, color:GREEN, fontSize:"1.1rem" }}>{(donorProfile?.totalDonations || 0) * 3}</span>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <span style={{ color: SLATE_L, fontSize: "0.9rem" }}>Certificates Earned</span>
+                        <span style={{ fontWeight: 700, color: MED_BLUE, fontSize: "1.1rem" }}>{certificates.length}</span>
                       </div>
                       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
                         <span style={{ color:SLATE_L, fontSize:"0.9rem" }}>Last Donation</span>
@@ -1200,9 +926,7 @@ function DonorDashboard() {
               </p>
             </motion.div>
           )}
-        </div>
-      </main>
-    </div>
+    </DonorLayout>
   );
 }
 

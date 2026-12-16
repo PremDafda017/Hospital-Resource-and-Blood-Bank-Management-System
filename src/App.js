@@ -1,78 +1,82 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import { useAuth, useUser } from "@clerk/clerk-react";
 import { roleToDashboardPath } from "./utils/authUtils";
 import { BloodBankProvider } from "./contexts/BloodBankContext";
 import { NotificationProvider } from "./contexts/NotificationContext";
 import NotificationPopup from "./components/NotificationPopup";
+import RequirePatientProfile from "./components/RequirePatientProfile";
 
 import HomePage from "./pages/Home/HomePage";
 import Login from "./pages/Home/Login";
 import Register from "./pages/Home/Register";
 import VerifyOTP from "./pages/Home/VerifyOTP";
-import PatientDashboard from "./pages/Patient/PatientDashboard";
 
-// Patient Pages
-import PatientBloodRequests from "./pages/Patient/PatientBloodRequests";
-import PatientReports from "./pages/Patient/PatientReports";
-import PatientAppointments from "./pages/Patient/PatientAppointments";
-import AppointmentHome from "./pages/Patient/AppointmentHome";
-import BookAppointment from "./pages/Patient/BookAppointment";
-import MyAppointments from "./pages/Patient/MyAppointments";
-import PatientBloodBanks from "./pages/Patient/PatientBloodBanks";
-import PatientNotifications from "./pages/Patient/PatientNotifications";
-import PatientProfile from "./pages/Patient/PatientProfile";
-import CompleteProfile from "./pages/Patient/CompleteProfile";
-import RequirePatientProfile from "./components/RequirePatientProfile";
-import AppointmentWizard from "./components/appointment/AppointmentWizard";
+// Patient Pages (lazy-loaded)
+const PatientDashboard = lazy(() => import("./pages/Patient/PatientDashboard"));
+const PatientBloodRequests = lazy(() => import("./pages/Patient/PatientBloodRequests"));
+const PatientReports = lazy(() => import("./pages/Patient/PatientReports"));
+const PatientAppointments = lazy(() => import("./pages/Patient/PatientAppointments"));
+const AppointmentHome = lazy(() => import("./pages/Patient/AppointmentHome"));
+const BookAppointment = lazy(() => import("./pages/Patient/BookAppointment"));
+const MyAppointments = lazy(() => import("./pages/Patient/MyAppointments"));
+const PatientBloodBanks = lazy(() => import("./pages/Patient/PatientBloodBanks"));
+const PatientNotifications = lazy(() => import("./pages/Patient/PatientNotifications"));
+const PatientProfile = lazy(() => import("./pages/Patient/PatientProfile"));
+const CompleteProfile = lazy(() => import("./pages/Patient/CompleteProfile"));
+const AppointmentWizard = lazy(() => import("./components/appointment/AppointmentWizard"));
 
-// Donor Pages
-import DonorDashboard from "./pages/Donor/DonorDashboard";
-import DonorProfile from "./pages/Donor/DonorProfile";
-import DonorAppointmentManagement from "./pages/Donor/AppointmentManagement";
-import DonorNotifications from "./pages/Donor/Notifications";
+// Donor Pages (lazy-loaded)
+const DonorDashboard = lazy(() => import("./pages/Donor/DonorDashboard"));
+const DonorProfile = lazy(() => import("./pages/Donor/DonorProfile"));
+const DonorAppointmentManagement = lazy(() => import("./pages/Donor/AppointmentManagement"));
+const DonorNotifications = lazy(() => import("./pages/Donor/Notifications"));
 
-// Hospital Staff Pages
-import HospitalDashboard from "./pages/HospitalStaff/HospitalDashboard";
-import HospitalPatients from "./pages/HospitalStaff/HospitalPatients";
-import HospitalPatientDetails from "./pages/HospitalStaff/HospitalPatientDetails";
-import HospitalDoctors from "./pages/HospitalStaff/HospitalDoctors";
-import HospitalAppointments from "./pages/HospitalStaff/HospitalAppointments";
-import HospitalBloodRequests from "./pages/HospitalStaff/HospitalBloodRequests";
-import HospitalBloodInventory from "./pages/HospitalStaff/HospitalBloodInventory";
-import HospitalReports from "./pages/HospitalStaff/HospitalReports";
-import HospitalNotifications from "./pages/HospitalStaff/HospitalNotifications";
+// Hospital Staff Pages (lazy-loaded)
+const HospitalDashboard = lazy(() => import("./pages/HospitalStaff/HospitalDashboard"));
+const HospitalPatients = lazy(() => import("./pages/HospitalStaff/HospitalPatients"));
+const HospitalPatientDetails = lazy(() => import("./pages/HospitalStaff/HospitalPatientDetails"));
+const HospitalDoctors = lazy(() => import("./pages/HospitalStaff/HospitalDoctors"));
+const HospitalAppointments = lazy(() => import("./pages/HospitalStaff/HospitalAppointments"));
+const HospitalBloodRequests = lazy(() => import("./pages/HospitalStaff/HospitalBloodRequests"));
+const HospitalBloodInventory = lazy(() => import("./pages/HospitalStaff/HospitalBloodInventory"));
+const HospitalReports = lazy(() => import("./pages/HospitalStaff/HospitalReports"));
+const HospitalNotifications = lazy(() => import("./pages/HospitalStaff/HospitalNotifications"));
 
-// Blood Bank Staff Pages
-import BloodBankDashboard from "./pages/BloodBankStaff/BloodBankDashboard";
-import BloodBankInventory from "./pages/BloodBankStaff/BloodBankInventory";
-import BloodBankAddStock from "./pages/BloodBankStaff/BloodBankAddStock";
-import BloodBankStockHistory from "./pages/BloodBankStaff/BloodBankStockHistory";
-import BloodBankRequests from "./pages/BloodBankStaff/BloodBankRequests";
-import DonationRequests from "./pages/BloodBankStaff/DonationRequests";
-import CampaignManagement from "./pages/BloodBankStaff/CampaignManagement";
-import AppointmentManagement from "./pages/BloodBankStaff/AppointmentManagement";
-import BloodBankDonors from "./pages/BloodBankStaff/BloodBankDonors";
-import BloodBankDetails from "./pages/BloodBankStaff/BloodBankDetails";
-import BloodBankReports from "./pages/BloodBankStaff/BloodBankReports";
-import BloodBankNotifications from "./pages/BloodBankStaff/BloodBankNotifications";
-import BloodBankProfile from "./pages/BloodBankStaff/BloodBankProfile";
+// Blood Bank Staff Pages (lazy-loaded)
+const BloodBankDashboard = lazy(() => import("./pages/BloodBankStaff/BloodBankDashboard"));
+const BloodBankInventory = lazy(() => import("./pages/BloodBankStaff/BloodBankInventory"));
+const BloodBankAddStock = lazy(() => import("./pages/BloodBankStaff/BloodBankAddStock"));
+const BloodBankStockHistory = lazy(() => import("./pages/BloodBankStaff/BloodBankStockHistory"));
+const BloodBankRequests = lazy(() => import("./pages/BloodBankStaff/BloodBankRequests"));
+const DonationRequests = lazy(() => import("./pages/BloodBankStaff/DonationRequests"));
+const CampaignManagement = lazy(() => import("./pages/BloodBankStaff/CampaignManagement"));
+const AppointmentManagement = lazy(() => import("./pages/BloodBankStaff/AppointmentManagement"));
+const BloodBankDonors = lazy(() => import("./pages/BloodBankStaff/BloodBankDonors"));
+const BloodBankDetails = lazy(() => import("./pages/BloodBankStaff/BloodBankDetails"));
+const BloodBankReports = lazy(() => import("./pages/BloodBankStaff/BloodBankReports"));
+const BloodBankNotifications = lazy(() => import("./pages/BloodBankStaff/BloodBankNotifications"));
+const BloodBankProfile = lazy(() => import("./pages/BloodBankStaff/BloodBankProfile"));
 
-// Admin Pages
-import AdminDashboard from "./pages/Admin/Dashboard";
+// Admin Pages (lazy-loaded)
+const AdminDashboard = lazy(() => import("./pages/Admin/Dashboard"));
 
-// Premium Clinical Global Loader
+// Modern Clinical Global Loader
 const GlobalLoader = () => (
-  <div style={{
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "center",
-    alignItems: "center",
-    minHeight: "100vh",
-    backgroundColor: "#060B16",
-    color: "#F4F7FD",
-    fontFamily: "'Inter', sans-serif"
-  }}>
+  <div
+    role="status"
+    aria-live="polite"
+    style={{
+      display: "flex",
+      flexDirection: "column",
+      justifyContent: "center",
+      alignItems: "center",
+      minHeight: "100vh",
+      backgroundColor: "#F5F9FD",
+      color: "#102A43",
+      fontFamily: "'Inter', 'Plus Jakarta Sans', system-ui, sans-serif"
+    }}
+  >
     <div style={{
       position: "relative",
       display: "flex",
@@ -82,54 +86,53 @@ const GlobalLoader = () => (
     }}>
       <div style={{
         position: "absolute",
-        width: "70px",
-        height: "70px",
+        width: "68px",
+        height: "68px",
         borderRadius: "50%",
-        border: "3px solid #FB7185",
-        opacity: 0.3,
+        border: "3px solid #1769AA",
+        opacity: 0.2,
         animation: "pulseRing 1.8s cubic-bezier(0.215, 0.610, 0.355, 1) infinite"
       }} />
       <div style={{
-        width: "48px",
-        height: "48px",
+        width: "44px",
+        height: "44px",
         borderRadius: "50%",
-        border: "3px solid transparent",
-        borderTopColor: "#FB7185",
-        borderRightColor: "#FB7185",
-        animation: "spin 1s linear infinite"
+        border: "3px solid #E5EAF0",
+        borderTopColor: "#1769AA",
+        borderRightColor: "#16A6A1",
+        animation: "spin 0.9s linear infinite"
       }} />
       <div style={{
         position: "absolute",
-        width: "16px",
-        height: "16px",
+        width: "12px",
+        height: "12px",
         borderRadius: "50%",
-        backgroundColor: "#FB7185",
-        boxShadow: "0 0 15px #FB7185"
+        backgroundColor: "#1769AA"
       }} />
     </div>
-    
+
     <h3 style={{
-      fontSize: "15px",
-      fontWeight: 600,
-      letterSpacing: "0.08em",
+      fontSize: "14px",
+      fontWeight: 700,
+      letterSpacing: "0.06em",
       textTransform: "uppercase",
-      color: "#9AABC9",
-      margin: "0 0 8px 0"
+      color: "#102A43",
+      margin: "0 0 6px 0"
     }}>
-      HRBMS Secure Console
+      HemoCare Clinical Platform
     </h3>
     <p style={{
       fontSize: "13px",
       color: "#64748B",
       margin: 0
     }}>
-      Initializing session authorization...
+      Loading workspace...
     </p>
 
     <style>{`
       @keyframes pulseRing {
-        0% { transform: scale(0.65); opacity: 0.8; }
-        100% { transform: scale(1.3); opacity: 0; }
+        0% { transform: scale(0.7); opacity: 0.65; }
+        100% { transform: scale(1.25); opacity: 0; }
       }
       @keyframes spin {
         0% { transform: rotate(0deg); }
@@ -180,6 +183,7 @@ function App() {
       <NotificationProvider>
         <Router>
           <NotificationPopup />
+          <Suspense fallback={<GlobalLoader />}>
           <Routes>
         {/* Default Route - Home Page (Public) */}
         <Route path="/" element={<HomePage />} />
@@ -348,9 +352,7 @@ function App() {
           path="/donor-notifications"
           element={
             <ProtectedRoute allowedRoles={["donor"]}>
-              <div style={{ background: "#F8FAFC", minHeight: "100vh", padding: "24px" }}>
-                <DonorNotifications />
-              </div>
+              <DonorNotifications />
             </ProtectedRoute>
           }
         />
@@ -564,6 +566,7 @@ function App() {
         />
 
       </Routes>
+          </Suspense>
     </Router>
     </NotificationProvider>
     </BloodBankProvider>

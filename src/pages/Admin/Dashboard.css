@@ -22,9 +22,9 @@ html {
 }
 
 body {
-  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  background: #F8FAFC;
-  color: #334155;
+  font-family: 'Inter', 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: #F5F9FD;
+  color: #243447;
   line-height: 1.5;
 }
 
@@ -34,10 +34,10 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #F8FAFC;
+  background: #F5F9FD;
 }
 ::-webkit-scrollbar-thumb {
-  background: #E2E8F0;
+  background: #CBD5E1;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
@@ -71,14 +71,63 @@ body {
 
 /* ── Focus visible (accessibility) ────────────────────────────────────────── */
 :focus-visible {
-  outline: 2px solid #C41230;
+  outline: 2px solid #1769AA;
   outline-offset: 2px;
 }
 
 /* ── Selection ─────────────────────────────────────────────────────────────── */
 ::selection {
-  background: rgba(196, 18, 48, 0.15);
-  color: #1E293B;
+  background: rgba(23, 105, 170, 0.16);
+  color: #102A43;
+}
+
+/* ── Responsive Admin Shell & Grid Helpers ────────────────────────────────── */
+.admin-mobile-menu-btn {
+  display: none !important;
+}
+.admin-sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .dash-split-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .admin-sidebar-toggle {
+    display: none !important;
+  }
+  .admin-mobile-menu-btn {
+    display: flex !important;
+  }
+  .admin-sidebar {
+    transform: translateX(-100%);
+    transition: transform 0.25s ease, width 0.25s ease !important;
+  }
+  .admin-sidebar.mobile-open {
+    transform: translateX(0);
+  }
+  .admin-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 42, 67, 0.45);
+    backdrop-filter: blur(2px);
+    z-index: 190;
+  }
+  .admin-topbar {
+    left: 0 !important;
+    padding: 0 16px !important;
+  }
+  .admin-main {
+    margin-left: 0 !important;
+    padding: 20px 16px 48px !important;
+  }
+  .admin-search-wrapper {
+    display: none !important;
+  }
 }
 
 /* ── Reduced motion ────────────────────────────────────────────────────────── */

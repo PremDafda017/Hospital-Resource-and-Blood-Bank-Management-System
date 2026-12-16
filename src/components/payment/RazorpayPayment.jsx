@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 import { FaCreditCard, FaSpinner, FaCircleCheck, FaCircleXmark } from "react-icons/fa6";
 
 const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
-const RED = "#C41230";
-const NAVY = "#0F172A";
+const RED = "#1769AA";
+const NAVY = "#102A43";
 const SLATE = "#64748B";
 const BORDER = "#E2E8F0";
 const WHITE = "#FFFFFF";
