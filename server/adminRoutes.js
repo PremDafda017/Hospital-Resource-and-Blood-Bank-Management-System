@@ -4,6 +4,16 @@ const mongoose = require("mongoose");
 const fs = require("fs");
 const path = require("path");
 const notificationService = require("./services/notificationService");
+const { guardLegacyRoute } = require("./middleware/auth");
+const { ROLES } = require("./config/roles");
+
+// Protect every /api/admin/* endpoint with backend JWT + authoritative Admin DB role check
+router.use(
+  "/api/admin",
+  guardLegacyRoute({
+    roles: [ROLES.SUPER_ADMIN, "administrator", ROLES.HOSPITAL_ADMIN, ROLES.BLOOD_BANK_ADMIN],
+  })
+);
 
 // Helper to generate custom 7-char alphanumeric ID
 const generateCustomId = () => Math.random().toString(36).substring(2, 9);
@@ -57,8 +67,8 @@ const StockTransaction = mongoose.models.StockTransaction || mongoose.model("Sto
 const logAudit = async (req, action, module, details, targetId = "", targetName = "", prev = null, next = null) => {
   try {
     const ip = req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "127.0.0.1";
-    const adminName = req.headers["x-admin-name"] || "Super Administrator";
-    const adminId = req.headers["x-admin-id"] || "super_admin";
+    const adminName = req.auth?.fullName || "Super Administrator";
+    const adminId = req.auth?.clerkId || "super_admin";
 
     if (mongoose.connection.readyState === 1) {
       await AdminAuditLog.create({

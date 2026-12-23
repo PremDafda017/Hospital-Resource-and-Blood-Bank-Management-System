@@ -9,7 +9,8 @@ const messageSchema = new mongoose.Schema(
     _id: { type: String, default: generateCustomId },
     messageId: { type: String, default: generateCustomId },
 
-    // Request reference tying this conversation to an active requisition or appointment
+    // Canonical conversation container plus legacy requestId link
+    conversationId: { type: String, default: "", index: true },
     requestId: { type: String, required: true, index: true },
     requestNumber: { type: String, default: "" },
 
@@ -29,7 +30,15 @@ const messageSchema = new mongoose.Schema(
     subject: { type: String, default: "" },
     message: { type: String, required: true },
 
-    // Optional clinical attachments (lab result, prescription image, release note)
+    // Rich reply & forward references
+    replyTo: {
+      messageId: { type: String, default: "" },
+      senderName: { type: String, default: "" },
+      excerpt: { type: String, default: "" },
+    },
+    forwardedFrom: { type: String, default: "" },
+
+    // Attachments (validated mime types & max sizes)
     attachments: [
       {
         fileName: { type: String, default: "" },
@@ -39,14 +48,37 @@ const messageSchema = new mongoose.Schema(
       },
     ],
 
-    // Read Tracking
+    // WhatsApp-style reactions, editing, pinning, starring & deletion
+    reactions: [
+      {
+        emoji: { type: String, required: true },
+        userId: { type: String, required: true },
+        userName: { type: String, default: "" },
+      },
+    ],
+    isEdited: { type: Boolean, default: false },
+    editedAt: { type: Date, default: null },
+    deletedForEveryone: { type: Boolean, default: false },
+    deletedFor: [{ type: String }],
+    starredBy: [{ type: String }],
+    isPinned: { type: Boolean, default: false },
+
+    // Delivery & Read Lifecycle
+    deliveryStatus: {
+      type: String,
+      enum: ["sending", "sent", "delivered", "read", "failed", "retrying"],
+      default: "sent",
+    },
+    deliveredAt: { type: Date, default: null },
     read: { type: Boolean, default: false },
     readAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
 
+messageSchema.index({ requestId: 1, createdAt: 1 });
+messageSchema.index({ conversationId: 1, createdAt: 1 });
+
 const Message = mongoose.models.Message || mongoose.model("Message", messageSchema);
 
 module.exports = Message;
-

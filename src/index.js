@@ -5,6 +5,9 @@ import './styles/clinicalTheme.css';
 import './styles/global.css';
 import App from './App';
 import { ClerkProvider } from '@clerk/clerk-react';
+import { installLegacyApiBridge } from './utils/apiConfig';
+
+installLegacyApiBridge();
 
 const clerkPubKey = process.env.REACT_APP_CLERK_PUBLISHABLE_KEY || '';
 
@@ -28,3 +31,9 @@ root.render(
     </ClerkProvider>
   </React.StrictMode>
 );
+
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}

@@ -38,6 +38,7 @@ const SLATE_L = "#64748B";
 const BORDER = "#E5EAF0";
 const SMOKE = "#F5F9FD";
 const WHITE = "#FFFFFF";
+const SIDEBAR_W = 260;
 
 const BG_COLOR = {
   "A+": "#1769AA",
@@ -128,7 +129,7 @@ function HospitalBloodRequests() {
   ];
 
   const active = "hospital-blood-requests";
-  const w = sidebarCollapsed ? 68 : 260;
+  const w = sidebarCollapsed ? 68 : SIDEBAR_W;
 
   const stopEmergencyAudio = useCallback(function () {
     if (audioRef.current) {
@@ -175,7 +176,7 @@ function HospitalBloodRequests() {
               if (audioRef.current && !isMuted) {
                 audioRef.current.play().then(function () {
                   setIsAudioBlocked(false);
-                }).catch(function () {});
+                }).catch(function () { });
               }
               window.removeEventListener("click", resumeHandler);
               window.removeEventListener("keydown", resumeHandler);
@@ -196,9 +197,9 @@ function HospitalBloodRequests() {
     const isLocal = typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname);
     const endpoints = isLocal
       ? [
-          "http://127.0.0.1:5000/api/blood-requests",
-          "https://hospital-resource-and-blood-bank.onrender.com/api/blood-requests",
-        ]
+        "http://127.0.0.1:5000/api/blood-requests",
+        "https://hospital-resource-and-blood-bank.onrender.com/api/blood-requests",
+      ]
       : ["https://hospital-resource-and-blood-bank.onrender.com/api/blood-requests"];
 
     for (let i = 0; i < endpoints.length; i++) {
@@ -507,359 +508,444 @@ function HospitalBloodRequests() {
         }
       `}</style>
       <div>
-          <div style={{ marginBottom: 24, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
-            <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", width: "100%" }}>
+        <div style={{ marginBottom: 24, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
+          <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", width: "100%" }}>
 
-              <button
-                onClick={handleManualRefresh}
-                style={{
-                  background: WHITE,
-                  border: `1px solid ${BORDER}`,
-                  borderRadius: 8,
-                  padding: "8px 16px",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  cursor: "pointer",
-                  fontSize: "0.9rem",
-                  color: NAVY2,
-                  transition: "all 0.2s",
-                }}
-                onMouseEnter={function (e) { e.currentTarget.style.background = SMOKE; }}
-                onMouseLeave={function (e) { e.currentTarget.style.background = WHITE; }}
-              >
-                <FaRotateRight /> Refresh
-              </button>
-
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  background: WHITE,
-                  border: `1px solid ${BORDER}`,
-                  borderRadius: 8,
-                  padding: "8px 16px",
-                }}
-              >
-                <input
-                  type="checkbox"
-                  id="autoRefresh"
-                  checked={autoRefresh}
-                  onChange={function (e) { setAutoRefresh(e.target.checked); }}
-                  style={{ cursor: "pointer" }}
-                />
-                <label htmlFor="autoRefresh" style={{ fontSize: "0.9rem", color: NAVY2, cursor: "pointer" }}>
-                  Auto-refresh ({countdown}s)
-                </label>
-              </div>
-
-              {lastRefresh && (
-                <span style={{ fontSize: "0.8rem", color: SLATE_L }}>
-                  Last: {lastRefresh.toLocaleTimeString()}
-                </span>
-              )}
-
-              <div
-                style={{
-                  background: WHITE,
-                  border: `1px solid ${BORDER}`,
-                  borderRadius: 8,
-                  padding: "8px 16px",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                }}
-              >
-                <FaMagnifyingGlass style={{ color: SLATE_L }} />
-                <input
-                  type="text"
-                  placeholder="Search requests..."
-                  value={searchQuery}
-                  onChange={function (e) { setSearchQuery(e.target.value); }}
-                  style={{
-                    border: "none",
-                    outline: "none",
-                    fontSize: "0.9rem",
-                    width: 180,
-                  }}
-                />
-              </div>
-
-              <select
-                value={filterUrgency}
-                onChange={function (e) { setFilterUrgency(e.target.value); }}
-                style={{
-                  background: WHITE,
-                  border: `1px solid ${BORDER}`,
-                  borderRadius: 8,
-                  padding: "8px 16px",
-                  fontSize: "0.9rem",
-                  color: NAVY2,
-                  cursor: "pointer",
-                }}
-              >
-                <option value="All">All Urgency</option>
-                <option value="Normal">Normal</option>
-                <option value="High">High</option>
-                <option value="Critical">Critical</option>
-              </select>
-
-              <select
-                value={filterStatus}
-                onChange={function (e) { setFilterStatus(e.target.value); }}
-                style={{
-                  background: WHITE,
-                  border: `1px solid ${BORDER}`,
-                  borderRadius: 8,
-                  padding: "8px 16px",
-                  fontSize: "0.9rem",
-                  color: NAVY2,
-                  cursor: "pointer",
-                }}
-              >
-                <option value="All">All Status</option>
-                <option value="Pending">Pending</option>
-                <option value="Under Verification">Under Verification</option>
-                <option value="Forwarded">Forwarded</option>
-                <option value="Blood Ready">Blood Ready</option>
-                <option value="Completed">Completed</option>
-                <option value="Rejected">Rejected</option>
-              </select>
-
-              <select
-                value={filterBloodGroup}
-                onChange={function (e) { setFilterBloodGroup(e.target.value); }}
-                style={{
-                  background: WHITE,
-                  border: `1px solid ${BORDER}`,
-                  borderRadius: 8,
-                  padding: "8px 16px",
-                  fontSize: "0.9rem",
-                  color: NAVY2,
-                  cursor: "pointer",
-                }}
-              >
-                <option value="All">All Blood Groups</option>
-                <option value="A+">A+</option>
-                <option value="A-">A-</option>
-                <option value="B+">B+</option>
-                <option value="B-">B-</option>
-                <option value="AB+">AB+</option>
-                <option value="AB-">AB-</option>
-                <option value="O+">O+</option>
-                <option value="O-">O-</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Active Emergency Alert Banner */}
-          {hasCritical && (
-            <div
+            <button
+              onClick={handleManualRefresh}
               style={{
-                background: "linear-gradient(90deg, #FEF2F2 0%, #FFF1F2 100%)",
-                border: `2px solid ${RED}`,
-                borderRadius: 12,
-                padding: "16px 20px",
-                marginBottom: 24,
+                background: WHITE,
+                border: `1px solid ${BORDER}`,
+                borderRadius: 8,
+                padding: "8px 16px",
                 display: "flex",
                 alignItems: "center",
-                justifyContent: "space-between",
-                gap: 16,
-                boxShadow: "0 4px 16px rgba(196, 18, 48, 0.12)",
-                animation: "pulseGlow 2s infinite",
-                flexWrap: "wrap",
+                gap: 8,
+                cursor: "pointer",
+                fontSize: "0.9rem",
+                color: NAVY2,
+                transition: "all 0.2s",
+              }}
+              onMouseEnter={function (e) { e.currentTarget.style.background = SMOKE; }}
+              onMouseLeave={function (e) { e.currentTarget.style.background = WHITE; }}
+            >
+              <FaRotateRight /> Refresh
+            </button>
+
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                background: WHITE,
+                border: `1px solid ${BORDER}`,
+                borderRadius: 8,
+                padding: "8px 16px",
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                <div
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 12,
-                    background: `${RED}18`,
-                    color: RED,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: "1.3rem",
-                    flexShrink: 0,
-                  }}
-                >
-                  <FaHeartPulse />
+              <input
+                type="checkbox"
+                id="autoRefresh"
+                checked={autoRefresh}
+                onChange={function (e) { setAutoRefresh(e.target.checked); }}
+                style={{ cursor: "pointer" }}
+              />
+              <label htmlFor="autoRefresh" style={{ fontSize: "0.9rem", color: NAVY2, cursor: "pointer" }}>
+                Auto-refresh ({countdown}s)
+              </label>
+            </div>
+
+            {lastRefresh && (
+              <span style={{ fontSize: "0.8rem", color: SLATE_L }}>
+                Last: {lastRefresh.toLocaleTimeString()}
+              </span>
+            )}
+
+            <div
+              style={{
+                background: WHITE,
+                border: `1px solid ${BORDER}`,
+                borderRadius: 8,
+                padding: "8px 16px",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              <FaMagnifyingGlass style={{ color: SLATE_L }} />
+              <input
+                type="text"
+                placeholder="Search requests..."
+                value={searchQuery}
+                onChange={function (e) { setSearchQuery(e.target.value); }}
+                style={{
+                  border: "none",
+                  outline: "none",
+                  fontSize: "0.9rem",
+                  width: 180,
+                }}
+              />
+            </div>
+
+            <select
+              value={filterUrgency}
+              onChange={function (e) { setFilterUrgency(e.target.value); }}
+              style={{
+                background: WHITE,
+                border: `1px solid ${BORDER}`,
+                borderRadius: 8,
+                padding: "8px 16px",
+                fontSize: "0.9rem",
+                color: NAVY2,
+                cursor: "pointer",
+              }}
+            >
+              <option value="All">All Urgency</option>
+              <option value="Normal">Normal</option>
+              <option value="High">High</option>
+              <option value="Critical">Critical</option>
+            </select>
+
+            <select
+              value={filterStatus}
+              onChange={function (e) { setFilterStatus(e.target.value); }}
+              style={{
+                background: WHITE,
+                border: `1px solid ${BORDER}`,
+                borderRadius: 8,
+                padding: "8px 16px",
+                fontSize: "0.9rem",
+                color: NAVY2,
+                cursor: "pointer",
+              }}
+            >
+              <option value="All">All Status</option>
+              <option value="Pending">Pending</option>
+              <option value="Under Verification">Under Verification</option>
+              <option value="Forwarded">Forwarded</option>
+              <option value="Blood Ready">Blood Ready</option>
+              <option value="Completed">Completed</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+
+            <select
+              value={filterBloodGroup}
+              onChange={function (e) { setFilterBloodGroup(e.target.value); }}
+              style={{
+                background: WHITE,
+                border: `1px solid ${BORDER}`,
+                borderRadius: 8,
+                padding: "8px 16px",
+                fontSize: "0.9rem",
+                color: NAVY2,
+                cursor: "pointer",
+              }}
+            >
+              <option value="All">All Blood Groups</option>
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Active Emergency Alert Banner */}
+        {hasCritical && (
+          <div
+            style={{
+              background: "linear-gradient(90deg, #FEF2F2 0%, #FFF1F2 100%)",
+              border: `2px solid ${RED}`,
+              borderRadius: 12,
+              padding: "16px 20px",
+              marginBottom: 24,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 16,
+              boxShadow: "0 4px 16px rgba(196, 18, 48, 0.12)",
+              animation: "pulseGlow 2s infinite",
+              flexWrap: "wrap",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 12,
+                  background: `${RED}18`,
+                  color: RED,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "1.3rem",
+                  flexShrink: 0,
+                }}
+              >
+                <FaHeartPulse />
+              </div>
+              <div>
+                <div style={{ fontWeight: 800, fontSize: "1rem", color: RED }}>
+                  CODE BLUE ALERT: {unhandledCriticalRequests.length} Active Critical Blood Requisition(s)
                 </div>
-                <div>
-                  <div style={{ fontWeight: 800, fontSize: "1rem", color: RED }}>
-                    CODE BLUE ALERT: {unhandledCriticalRequests.length} Active Critical Blood Requisition(s)
-                  </div>
-                  <div style={{ fontSize: "0.85rem", color: SLATE, marginTop: 2 }}>
-                    Immediate triage required. Verify blood availability or forward to regional blood banks.
-                  </div>
+                <div style={{ fontSize: "0.85rem", color: SLATE, marginTop: 2 }}>
+                  Immediate triage required. Verify blood availability or forward to regional blood banks.
                 </div>
               </div>
-              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                {isAudioBlocked && (
-                  <button
-                    onClick={playEmergencyAudio}
-                    style={{
-                      background: RED,
-                      color: WHITE,
-                      border: "none",
-                      borderRadius: 8,
-                      padding: "8px 16px",
-                      fontSize: "0.85rem",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                    }}
-                  >
-                    <FaVolumeHigh /> Play Alarm Audio
-                  </button>
-                )}
+            </div>
+            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+              {isAudioBlocked && (
                 <button
-                  onClick={handleAcknowledgeEmergency}
+                  onClick={playEmergencyAudio}
                   style={{
-                    background: WHITE,
-                    color: RED,
-                    border: `1.5px solid ${RED}`,
+                    background: RED,
+                    color: WHITE,
+                    border: "none",
                     borderRadius: 8,
                     padding: "8px 16px",
                     fontSize: "0.85rem",
                     fontWeight: 700,
                     cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
                   }}
                 >
-                  Acknowledge & Silence Siren
+                  <FaVolumeHigh /> Play Alarm Audio
                 </button>
-              </div>
+              )}
+              <button
+                onClick={handleAcknowledgeEmergency}
+                style={{
+                  background: WHITE,
+                  color: RED,
+                  border: `1.5px solid ${RED}`,
+                  borderRadius: 8,
+                  padding: "8px 16px",
+                  fontSize: "0.85rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                Acknowledge & Silence Siren
+              </button>
             </div>
-          )}
+          </div>
+        )}
 
-          {/* Blood Requests Table */}
-          <div style={{ background: WHITE, borderRadius: 12, border: `1px solid ${BORDER}`, overflow: "hidden" }}>
-            <div
-              style={{
-                padding: "20px 24px",
-                borderBottom: `1px solid ${BORDER}`,
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <h2 style={{ fontSize: "1.1rem", fontWeight: 700, color: NAVY2, margin: 0 }}>
-                All Blood Requests ({filteredRequests.length})
-              </h2>
+        {/* Blood Requests Table */}
+        <div style={{ background: WHITE, borderRadius: 12, border: `1px solid ${BORDER}`, overflow: "hidden" }}>
+          <div
+            style={{
+              padding: "20px 24px",
+              borderBottom: `1px solid ${BORDER}`,
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <h2 style={{ fontSize: "1.1rem", fontWeight: 700, color: NAVY2, margin: 0 }}>
+              All Blood Requests ({filteredRequests.length})
+            </h2>
+          </div>
+          {filteredRequests.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "60px 20px", color: SLATE_L }}>
+              <FaHeartPulse style={{ fontSize: "3rem", marginBottom: 16, opacity: 0.3 }} />
+              <p style={{ fontSize: "1rem", marginBottom: 16 }}>No blood requests found</p>
             </div>
-            {filteredRequests.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "60px 20px", color: SLATE_L }}>
-                <FaHeartPulse style={{ fontSize: "3rem", marginBottom: 16, opacity: 0.3 }} />
-                <p style={{ fontSize: "1rem", marginBottom: 16 }}>No blood requests found</p>
-              </div>
-            ) : (
-              <div style={{ overflowX: "auto" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                  <thead>
-                    <tr style={{ background: SMOKE, borderBottom: `1px solid ${BORDER}` }}>
-                      <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Request ID</th>
-                      <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Patient</th>
-                      <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Blood Group</th>
-                      <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Units</th>
-                      <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Hospital</th>
-                      <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Date</th>
-                      <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Urgency</th>
-                      <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Status</th>
-                      <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Payment</th>
-                      <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredRequests.map(function (req) {
-                      const isCritical = String(req.urgency || "").toLowerCase() === "critical";
-                      const isHandled = ["completed", "rejected"].indexOf(String(req.status || "").toLowerCase()) !== -1;
-                      const doBlink = isCritical && !isHandled;
+          ) : (
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{ background: SMOKE, borderBottom: `1px solid ${BORDER}` }}>
+                    <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Request ID</th>
+                    <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Patient</th>
+                    <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Blood Group</th>
+                    <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Units</th>
+                    <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Hospital</th>
+                    <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Date</th>
+                    <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Urgency</th>
+                    <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Status</th>
+                    <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Payment</th>
+                    <th style={{ padding: "16px 24px", textAlign: "left", fontSize: "0.8rem", fontWeight: 600, color: SLATE_L, textTransform: "uppercase", letterSpacing: "0.05em" }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredRequests.map(function (req) {
+                    const isCritical = String(req.urgency || "").toLowerCase() === "critical";
+                    const isHandled = ["completed", "rejected"].indexOf(String(req.status || "").toLowerCase()) !== -1;
+                    const doBlink = isCritical && !isHandled;
 
-                      return (
-                        <tr
-                          key={req._id || req.id}
-                          style={{
-                            borderBottom: `1px solid ${BORDER}`,
-                            transition: "background 0.2s",
-                            animation: doBlink ? "criticalBlink 1s infinite" : "none",
-                          }}
-                          onMouseEnter={function (e) { e.currentTarget.style.background = SMOKE; }}
-                          onMouseLeave={function (e) { e.currentTarget.style.background = WHITE; }}
-                        >
-                          <td style={{ padding: "16px 24px", fontSize: "0.9rem", color: NAVY2, fontWeight: 600 }}>
-                            #{req.requestNumber || req.id}
-                          </td>
-                          <td style={{ padding: "16px 24px", fontSize: "0.9rem", color: NAVY2 }}>
-                            {req.patientName}
-                          </td>
-                          <td style={{ padding: "16px 24px" }}>
-                            <BloodBadge group={req.bloodGroup} />
-                          </td>
-                          <td style={{ padding: "16px 24px", fontSize: "0.9rem", color: NAVY2 }}>
-                            {req.units}
-                          </td>
-                          <td style={{ padding: "16px 24px", fontSize: "0.9rem", color: SLATE_L }}>
-                            {req.hospitalName || req.hospital}
-                          </td>
-                          <td style={{ padding: "16px 24px", fontSize: "0.9rem", color: SLATE_L }}>
-                            {req.createdAt ? new Date(req.createdAt).toLocaleDateString() : "-"}
-                          </td>
-                          <td style={{ padding: "16px 24px" }}>
-                            <UrgencyBadge urgency={req.urgency} />
-                          </td>
-                          <td style={{ padding: "16px 24px" }}>
-                            <StatusPill status={req.status} />
-                          </td>
-                          <td style={{ padding: "16px 24px" }}>
-                            {req.paymentStatus === "Paid" ? (
-                              <div style={{ display: "flex", alignItems: "center", gap: 4, color: "#16A34A", fontWeight: 600 }}>
-                                <FaCheckDouble /> Paid
-                              </div>
-                            ) : (
-                              <span style={{ color: SLATE_L, fontSize: "0.85rem" }}>Unpaid</span>
+                    return (
+                      <tr
+                        key={req._id || req.id}
+                        style={{
+                          borderBottom: `1px solid ${BORDER}`,
+                          transition: "background 0.2s",
+                          animation: doBlink ? "criticalBlink 1s infinite" : "none",
+                        }}
+                        onMouseEnter={function (e) { e.currentTarget.style.background = SMOKE; }}
+                        onMouseLeave={function (e) { e.currentTarget.style.background = WHITE; }}
+                      >
+                        <td style={{ padding: "16px 24px", fontSize: "0.9rem", color: NAVY2, fontWeight: 600 }}>
+                          #{req.requestNumber || req.id}
+                        </td>
+                        <td style={{ padding: "16px 24px", fontSize: "0.9rem", color: NAVY2 }}>
+                          {req.patientName}
+                        </td>
+                        <td style={{ padding: "16px 24px" }}>
+                          <BloodBadge group={req.bloodGroup} />
+                        </td>
+                        <td style={{ padding: "16px 24px", fontSize: "0.9rem", color: NAVY2 }}>
+                          {req.units}
+                        </td>
+                        <td style={{ padding: "16px 24px", fontSize: "0.9rem", color: SLATE_L }}>
+                          {req.hospitalName || req.hospital}
+                        </td>
+                        <td style={{ padding: "16px 24px", fontSize: "0.9rem", color: SLATE_L }}>
+                          {req.createdAt ? new Date(req.createdAt).toLocaleDateString() : "-"}
+                        </td>
+                        <td style={{ padding: "16px 24px" }}>
+                          <UrgencyBadge urgency={req.urgency} />
+                        </td>
+                        <td style={{ padding: "16px 24px" }}>
+                          <StatusPill status={req.status} />
+                        </td>
+                        <td style={{ padding: "16px 24px" }}>
+                          {req.paymentStatus === "Paid" ? (
+                            <div style={{ display: "flex", alignItems: "center", gap: 4, color: "#16A34A", fontWeight: 600 }}>
+                              <FaCheckDouble /> Paid
+                            </div>
+                          ) : (
+                            <span style={{ color: SLATE_L, fontSize: "0.85rem" }}>Unpaid</span>
+                          )}
+                        </td>
+                        <td style={{ padding: "16px 24px" }}>
+                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                            <button
+                              onClick={function () {
+                                openConversation({
+                                  requestId: req._id,
+                                  requestNumber: req.requestNumber || req._id,
+                                  bloodGroup: req.bloodGroup,
+                                  units: req.units,
+                                  patientName: req.patientName,
+                                  recipientRole: "patient",
+                                  recipientUserId: req.patientClerkId || req.patientId || "",
+                                  recipientName: req.patientName || "Patient",
+                                });
+                              }}
+                              style={{
+                                background: "#EFF6FF",
+                                border: "1px solid #BFDBFE",
+                                padding: "6px 12px",
+                                borderRadius: 6,
+                                cursor: "pointer",
+                                fontSize: "0.82rem",
+                                color: "#2563EB",
+                                fontWeight: 700,
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                              title="Chat with Blood Bank or Patient regarding this requisition"
+                            >
+                              <FaCommentDots /> Discuss
+                            </button>
+                            {req.status === "Pending" && (
+                              <>
+                                <button
+                                  onClick={function () { handleStatusUpdate(req._id, "Under Verification", req.patientClerkId); }}
+                                  style={{
+                                    background: WHITE,
+                                    border: `1px solid ${BORDER}`,
+                                    padding: "6px 12px",
+                                    borderRadius: 6,
+                                    cursor: "pointer",
+                                    fontSize: "0.85rem",
+                                    color: "#4F46E5",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: 4,
+                                  }}
+                                  onMouseEnter={function (e) { e.currentTarget.style.background = SMOKE; }}
+                                  onMouseLeave={function (e) { e.currentTarget.style.background = WHITE; }}
+                                >
+                                  <FaEye /> Start Verification
+                                </button>
+                                <button
+                                  onClick={function () { handleStatusUpdate(req._id, "Rejected", req.patientClerkId); }}
+                                  style={{
+                                    background: WHITE,
+                                    border: `1px solid ${BORDER}`,
+                                    padding: "6px 12px",
+                                    borderRadius: 6,
+                                    cursor: "pointer",
+                                    fontSize: "0.85rem",
+                                    color: "#DC2626",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: 4,
+                                  }}
+                                  onMouseEnter={function (e) { e.currentTarget.style.background = SMOKE; }}
+                                  onMouseLeave={function (e) { e.currentTarget.style.background = WHITE; }}
+                                >
+                                  <FaXmark /> Reject
+                                </button>
+                              </>
                             )}
-                          </td>
-                          <td style={{ padding: "16px 24px" }}>
-                            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                              <button
-                                onClick={function () {
-                                  openConversation({
-                                    requestId: req._id,
-                                    requestNumber: req.requestNumber || req._id,
-                                    bloodGroup: req.bloodGroup,
-                                    units: req.units,
-                                    patientName: req.patientName,
-                                    recipientRole: "patient",
-                                    recipientUserId: req.patientClerkId || req.patientId || "",
-                                    recipientName: req.patientName || "Patient",
-                                  });
-                                }}
-                                style={{
-                                  background: "#EFF6FF",
-                                  border: "1px solid #BFDBFE",
-                                  padding: "6px 12px",
-                                  borderRadius: 6,
-                                  cursor: "pointer",
-                                  fontSize: "0.82rem",
-                                  color: "#2563EB",
-                                  fontWeight: 700,
-                                  display: "flex",
-                                  alignItems: "center",
-                                  gap: 4,
-                                }}
-                                title="Chat with Blood Bank or Patient regarding this requisition"
-                              >
-                                <FaCommentDots /> Discuss
-                              </button>
-                              {req.status === "Pending" && (
-                                <>
+                            {req.status === "Under Verification" && (
+                              <>
+                                <button
+                                  onClick={function () { handleStatusUpdate(req._id, "Forwarded", req.patientClerkId); }}
+                                  style={{
+                                    background: WHITE,
+                                    border: `1px solid ${BORDER}`,
+                                    padding: "6px 12px",
+                                    borderRadius: 6,
+                                    cursor: "pointer",
+                                    fontSize: "0.85rem",
+                                    color: "#2563EB",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: 4,
+                                  }}
+                                  onMouseEnter={function (e) { e.currentTarget.style.background = SMOKE; }}
+                                  onMouseLeave={function (e) { e.currentTarget.style.background = WHITE; }}
+                                >
+                                  <FaArrowRight /> Forward to Blood Bank
+                                </button>
+                                <button
+                                  onClick={function () { handleStatusUpdate(req._id, "Rejected", req.patientClerkId); }}
+                                  style={{
+                                    background: WHITE,
+                                    border: `1px solid ${BORDER}`,
+                                    padding: "6px 12px",
+                                    borderRadius: 6,
+                                    cursor: "pointer",
+                                    fontSize: "0.85rem",
+                                    color: "#DC2626",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: 4,
+                                  }}
+                                  onMouseEnter={function (e) { e.currentTarget.style.background = SMOKE; }}
+                                  onMouseLeave={function (e) { e.currentTarget.style.background = WHITE; }}
+                                >
+                                  <FaXmark /> Reject
+                                </button>
+                              </>
+                            )}
+                            {req.status === "Blood Ready" && (
+                              <>
+                                {req.paymentStatus === "Paid" ? (
                                   <button
-                                    onClick={function () { handleStatusUpdate(req._id, "Under Verification", req.patientClerkId); }}
+                                    onClick={function () { handleStatusUpdate(req._id, "Completed", req.patientClerkId); }}
                                     style={{
                                       background: WHITE,
                                       border: `1px solid ${BORDER}`,
@@ -875,126 +961,41 @@ function HospitalBloodRequests() {
                                     onMouseEnter={function (e) { e.currentTarget.style.background = SMOKE; }}
                                     onMouseLeave={function (e) { e.currentTarget.style.background = WHITE; }}
                                   >
-                                    <FaEye /> Start Verification
+                                    <FaCheck /> Issue Blood / Complete
                                   </button>
+                                ) : (
                                   <button
-                                    onClick={function () { handleStatusUpdate(req._id, "Rejected", req.patientClerkId); }}
+                                    disabled
                                     style={{
-                                      background: WHITE,
+                                      background: SMOKE,
                                       border: `1px solid ${BORDER}`,
                                       padding: "6px 12px",
                                       borderRadius: 6,
-                                      cursor: "pointer",
+                                      cursor: "not-allowed",
                                       fontSize: "0.85rem",
-                                      color: "#DC2626",
+                                      color: SLATE_L,
                                       display: "flex",
                                       alignItems: "center",
                                       gap: 4,
                                     }}
-                                    onMouseEnter={function (e) { e.currentTarget.style.background = SMOKE; }}
-                                    onMouseLeave={function (e) { e.currentTarget.style.background = WHITE; }}
+                                    title="Patient must complete payment first"
                                   >
-                                    <FaXmark /> Reject
+                                    <FaLock /> Payment Required
                                   </button>
-                                </>
-                              )}
-                              {req.status === "Under Verification" && (
-                                <>
-                                  <button
-                                    onClick={function () { handleStatusUpdate(req._id, "Forwarded", req.patientClerkId); }}
-                                    style={{
-                                      background: WHITE,
-                                      border: `1px solid ${BORDER}`,
-                                      padding: "6px 12px",
-                                      borderRadius: 6,
-                                      cursor: "pointer",
-                                      fontSize: "0.85rem",
-                                      color: "#2563EB",
-                                      display: "flex",
-                                      alignItems: "center",
-                                      gap: 4,
-                                    }}
-                                    onMouseEnter={function (e) { e.currentTarget.style.background = SMOKE; }}
-                                    onMouseLeave={function (e) { e.currentTarget.style.background = WHITE; }}
-                                  >
-                                    <FaArrowRight /> Forward to Blood Bank
-                                  </button>
-                                  <button
-                                    onClick={function () { handleStatusUpdate(req._id, "Rejected", req.patientClerkId); }}
-                                    style={{
-                                      background: WHITE,
-                                      border: `1px solid ${BORDER}`,
-                                      padding: "6px 12px",
-                                      borderRadius: 6,
-                                      cursor: "pointer",
-                                      fontSize: "0.85rem",
-                                      color: "#DC2626",
-                                      display: "flex",
-                                      alignItems: "center",
-                                      gap: 4,
-                                    }}
-                                    onMouseEnter={function (e) { e.currentTarget.style.background = SMOKE; }}
-                                    onMouseLeave={function (e) { e.currentTarget.style.background = WHITE; }}
-                                  >
-                                    <FaXmark /> Reject
-                                  </button>
-                                </>
-                              )}
-                              {req.status === "Blood Ready" && (
-                                <>
-                                  {req.paymentStatus === "Paid" ? (
-                                    <button
-                                      onClick={function () { handleStatusUpdate(req._id, "Completed", req.patientClerkId); }}
-                                      style={{
-                                        background: WHITE,
-                                        border: `1px solid ${BORDER}`,
-                                        padding: "6px 12px",
-                                        borderRadius: 6,
-                                        cursor: "pointer",
-                                        fontSize: "0.85rem",
-                                        color: "#4F46E5",
-                                        display: "flex",
-                                        alignItems: "center",
-                                        gap: 4,
-                                      }}
-                                      onMouseEnter={function (e) { e.currentTarget.style.background = SMOKE; }}
-                                      onMouseLeave={function (e) { e.currentTarget.style.background = WHITE; }}
-                                    >
-                                      <FaCheck /> Issue Blood / Complete
-                                    </button>
-                                  ) : (
-                                    <button
-                                      disabled
-                                      style={{
-                                        background: SMOKE,
-                                        border: `1px solid ${BORDER}`,
-                                        padding: "6px 12px",
-                                        borderRadius: 6,
-                                        cursor: "not-allowed",
-                                        fontSize: "0.85rem",
-                                        color: SLATE_L,
-                                        display: "flex",
-                                        alignItems: "center",
-                                        gap: 4,
-                                      }}
-                                      title="Patient must complete payment first"
-                                    >
-                                      <FaLock /> Payment Required
-                                    </button>
-                                  )}
-                                </>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
+      </div>
 
       {/* Emergency Modal */}
       {showEmergencyModal && (

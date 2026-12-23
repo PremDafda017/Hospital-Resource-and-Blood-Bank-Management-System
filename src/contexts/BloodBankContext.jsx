@@ -121,7 +121,7 @@ export const BloodBankProvider = ({ children }) => {
   // Add notification
   const addNotification = async (notification) => {
     try {
-      const response = await fetch('https://hospital-resource-and-blood-bank.onrender.com/api/notifications', {
+      const response = await apiFetch('/api/notifications', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(notification)

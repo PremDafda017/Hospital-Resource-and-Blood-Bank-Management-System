@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useUser } from "@clerk/clerk-react";
 import RazorpayPayment from "./RazorpayPayment";
+import { apiFetch } from "../../utils/apiConfig";
 import {
   FaTruck,
   FaIndianRupeeSign,
@@ -58,14 +59,11 @@ function BloodRequestPayment({
         throw new Error("Blood request _id is missing");
       }
 
-      const response = await fetch(
-        `https://hospital-resource-and-blood-bank.onrender.com/api/blood-requests/${requestId}/payment`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(updatedRequest),
-        }
-      );
+      const response = await apiFetch(`/api/blood-requests/${requestId}/payment`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedRequest),
+      });
 
       if (response.ok) {
         if (onPaymentSuccess) {
@@ -250,6 +248,8 @@ function BloodRequestPayment({
           currency="INR"
           name="HemoCare"
           description={`Blood Delivery - ${bloodRequest.bloodGroup} (${bloodRequest.units} units)`}
+          relatedEntityType="BloodRequest"
+          relatedEntityId={bloodRequest._id}
           prefill={{
             name: user?.fullName || "",
             email: user?.emailAddresses?.[0]?.emailAddress || "",

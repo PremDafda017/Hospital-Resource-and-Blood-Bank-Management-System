@@ -31,23 +31,34 @@ const fetchWithTimeout = async (url, options = {}, timeoutMs = 8000) => {
  * Supports: patient, donor, hospital_staff, blood_bank_staff, administrator
  */
 export function roleToDashboardPath(role) {
-  const normalized = (role || "").toLowerCase().trim();
+  const normalized = (role || "").toLowerCase().trim().replace(/[\s-]+/g, "_");
   switch (normalized) {
     case "patient":
       return "/patient-dashboard";
     case "donor":
+    case "blood_donor":
       return "/donor-dashboard";
+    case "hospital_admin":
+    case "hospitaladmin":
     case "hospital_staff":
     case "hospitalstaff":
     case "hospital":
     case "doctor":
+    case "nurse":
+    case "receptionist":
       return "/hospital-dashboard";
+    case "blood_bank_admin":
+    case "bloodbank_admin":
     case "blood_bank_staff":
     case "bloodbank_staff":
     case "bloodbankstaff":
     case "blood_bank":
     case "bloodbank":
       return "/bloodbank-dashboard";
+    case "lab_technician":
+    case "lab_tech":
+    case "lab":
+      return "/lab-management";
     case "administrator":
     case "super_admin":
     case "superadmin":

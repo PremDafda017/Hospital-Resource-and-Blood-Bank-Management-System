@@ -158,12 +158,78 @@
   box-shadow: 0 10px 28px rgba(16, 42, 67, 0.06);
 }
 
-.rail-clinical-figure img {
-  width: 100%;
+.clinical-heart {
+  --cycle: 840ms;
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
   aspect-ratio: 16 / 10;
-  object-fit: cover;
   border-radius: 10px;
-  display: block;
+  background:
+    linear-gradient(#79dfff0d 1px, transparent 1px) center / 24px 24px,
+    linear-gradient(90deg, #79dfff0d 1px, transparent 1px) center / 24px 24px,
+    radial-gradient(circle, #19617b, #0a2b47 65%, #071e36);
+}
+
+.clinical-heart svg {
+  position: absolute;
+  width: 100%;
+  color: #32839a;
+}
+
+.clinical-sweep {
+  color: #72fff0;
+  stroke-dasharray: 13 87;
+  filter: drop-shadow(0 0 4px #23e7d5);
+}
+
+.clinical-organ {
+  position: absolute;
+  height: 86%;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 8px 10px #00132988);
+}
+
+.clinical-organ img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Overlap at the base of the vessels so the apex can move independently. */
+.clinical-organ img:first-child {
+  clip-path: inset(0 0 54%);
+}
+
+.clinical-ventricles {
+  clip-path: inset(42% 0 0);
+  transform-origin: 50% 44%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .clinical-organ { animation: cardiac-lift var(--cycle) ease-in-out infinite; }
+  .clinical-ventricles { animation: cardiac-squeeze var(--cycle) ease-in-out infinite; }
+  .clinical-sweep { animation: cardiac-trace var(--cycle) linear infinite; }
+}
+
+@keyframes cardiac-lift {
+  0%, 100% { transform: none; }
+  12% { transform: scale(1.012); }
+  33% { transform: translateY(-1%) rotate(-1deg); }
+  68% { transform: translateY(0.4%); }
+}
+
+@keyframes cardiac-squeeze {
+  0%, 12%, 100% { transform: none; }
+  32% { transform: rotate(3deg) scale(.935, .89); }
+  44% { transform: rotate(2deg) scale(.95, .92); }
+  73% { transform: scale(1.01, 1.015); }
+}
+
+@keyframes cardiac-trace {
+  to { stroke-dashoffset: -100; }
 }
 
 .rail-clinical-caption {

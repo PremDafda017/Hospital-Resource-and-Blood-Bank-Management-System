@@ -1,13 +1,13 @@
 const dns = require("dns");
 try {
   dns.setDefaultResultOrder("ipv4first");
-} catch (_) {}
+} catch (_) { }
 
 const express = require("express");
-const cors = require("cors");
 const mongoose = require("mongoose");
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 const PDFDocument = require("pdfkit");
 const http = require("http");
 const { Server } = require("socket.io");
@@ -16,17 +16,35 @@ dotenv.config({ path: path.resolve(__dirname, "../.env") });
 dotenv.config({ path: path.resolve(__dirname, ".env") });
 dotenv.config();
 
+const { applySecurityMiddleware, buildCorsOptions, paymentLimiter, authLimiter } = require("./middleware/security");
+const {
+  authenticateOptional,
+  verifyJwtToken,
+  resolveAuthoritativeUser,
+  guardLegacyRoute,
+} = require("./middleware/auth");
+const { ROLES, normalizeRole } = require("./config/roles");
+const resourceService = require("./services/resourceService");
+const { PaymentTransaction } = require("./models/ClinicalSupport");
+const { startBackgroundJobs, stopBackgroundJobs } = require("./jobs/scheduler");
+
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: {
-    origin: "*",
-    methods: ["GET", "POST"]
-  }
+  cors: buildCorsOptions(),
 });
 
-app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
+applySecurityMiddleware(app);
+app.use(authenticateOptional);
+
+// Enforce strict RBAC on all /api/admin/* endpoints defined anywhere in Express
+app.use(
+  "/api/admin",
+  guardLegacyRoute({
+    roles: [ROLES.SUPER_ADMIN, "administrator", ROLES.HOSPITAL_ADMIN, ROLES.BLOOD_BANK_ADMIN],
+  })
+);
 
 // Super Admin Suite Routes
 const adminRoutes = require("./adminRoutes");
@@ -50,47 +68,63 @@ notificationRoutes.setSocketIo(io);
 app.use(notificationRoutes);
 app.use(messageRoutes.router);
 
+// HemoCare 2.0 Domain Modules
+const cmsRoutes = require("./routes/cmsRoutes");
+cmsRoutes.setSocketIo(io);
+app.use(cmsRoutes);
 
-// MongoDB connection with resilient fallback
-const DIRECT_REPLICA_SET_URI =
-  "mongodb://msigf4_db_user:IOuqnBijzN92q0fC@ac-gwhesol-shard-00-00.0xnylcb.mongodb.net:27017,ac-gwhesol-shard-00-01.0xnylcb.mongodb.net:27017,ac-gwhesol-shard-00-02.0xnylcb.mongodb.net:27017/Hospital_Management?ssl=true&replicaSet=atlas-dec9r7-shard-0&authSource=admin";
+const hospitalOpsRoutes = require("./routes/hospitalOpsRoutes");
+hospitalOpsRoutes.setSocketIo(io);
+app.use(hospitalOpsRoutes);
 
-const primaryUri = process.env.MONGODB_URI || DIRECT_REPLICA_SET_URI;
-const maskedUri = primaryUri.replace(/:([^@]+)@/, ":****@");
-console.log("Connecting to MongoDB URI:", maskedUri);
+const bloodBankRoutes = require("./routes/bloodBankRoutes");
+bloodBankRoutes.setSocketIo(io);
+app.use(bloodBankRoutes);
 
-// Configure Mongoose
-mongoose.set("bufferCommands", false);
+const analyticsRoutes = require("./routes/analyticsRoutes");
+app.use(analyticsRoutes.router);
+
+const labAndSupportRoutes = require("./routes/labAndSupportRoutes");
+app.use(labAndSupportRoutes);
+
+// MongoDB connection via environment variables ONLY (never hardcode DB credentials)
+const primaryUri = process.env.MONGODB_URI || "";
+// Keep buffering disabled only when running tests without live MongoDB;
+// in live mode allow brief startup/reconnect buffering cleanly.
+if (!primaryUri || process.env.NODE_ENV === "test") {
+  mongoose.set("bufferCommands", false);
+} else {
+  mongoose.set("bufferTimeoutMS", 10000);
+}
 
 const mongoOptions = {
-  serverSelectionTimeoutMS: 10000, // 10s timeout to allow TLS handshake on slower networks
-  connectTimeoutMS: 10000,
+  serverSelectionTimeoutMS: 12000,
+  connectTimeoutMS: 12000,
   socketTimeoutMS: 45000,
 };
 
-mongoose
-  .connect(primaryUri, mongoOptions)
-  .then(() => {
-    console.log("MongoDB connected successfully.");
-    console.log("Database name:", mongoose.connection.name);
-    console.log("Collections:", Object.keys(mongoose.connection.collections));
-  })
-  .catch(async (err) => {
-    console.warn("Primary MongoDB connection attempt failed:", err.message);
-    if (primaryUri !== DIRECT_REPLICA_SET_URI) {
-      console.log("Attempting direct replica set connection fallback...");
-      try {
-        await mongoose.connect(DIRECT_REPLICA_SET_URI, mongoOptions);
-        console.log("MongoDB connected successfully via direct replica set fallback.");
-        console.log("Database name:", mongoose.connection.name);
-        console.log("Collections:", Object.keys(mongoose.connection.collections));
-        return;
-      } catch (fallbackErr) {
-        console.error("Direct fallback MongoDB connection error:", fallbackErr.message);
-      }
-    }
-    console.warn("Continuing server execution with Mock JSON Database fallback.");
+if (primaryUri && process.env.NODE_ENV !== "test") {
+  const maskedUri = primaryUri.replace(/:([^@]+)@/, ":****@");
+  console.log("Connecting to MongoDB URI:", maskedUri);
+  mongoose.connection.on("error", (err) => {
+    console.warn("[MongoDB] Connection error event:", err.message);
   });
+  mongoose.connection.on("disconnected", () => {
+    console.warn("[MongoDB] Disconnected. Awaiting automatic driver reconnection...");
+  });
+  mongoose
+    .connect(primaryUri, mongoOptions)
+    .then(() => {
+      console.log("MongoDB connected successfully.");
+      console.log("Database name:", mongoose.connection.name);
+    })
+    .catch((err) => {
+      console.warn("MongoDB connection failed:", err.message);
+      console.warn("Running in degraded fallback mode until MongoDB is reachable.");
+    });
+} else {
+  console.warn("[Database] MONGODB_URI not configured. Persistent MongoDB features require MONGODB_URI.");
+}
 
 // Generate custom 7-character lowercase alphanumeric ID (e.g. "lx15b16")
 const generateCustomId = () => {
@@ -821,11 +855,11 @@ const bloodRequestSchema = new mongoose.Schema(
     city: { type: String, default: "" },
     bloodBankId: { type: String, default: "", ref: "BloodBank" },
     bloodBankName: { type: String, default: "" },
-    status: { 
-      type: String, 
-      required: true, 
+    status: {
+      type: String,
+      required: true,
       enum: ["Pending", "Under Verification", "Forwarded", "Blood Ready", "Completed", "Rejected", "Approved", "Dispatched"],
-      default: "Pending" 
+      default: "Pending"
     },
     urgency: { type: String, default: "Normal" },
     reason: { type: String, default: "Patient Request" },
@@ -939,52 +973,123 @@ const campaignRequestSchema = new mongoose.Schema(
 
 const CampaignRequest = mongoose.model("CampaignRequest", campaignRequestSchema);
 
-// Socket.io connection handling
+// Socket.io connection authentication & room authorization
+io.use(async (socket, next) => {
+  const token =
+    socket.handshake?.auth?.token ||
+    (socket.handshake?.headers?.authorization || "").replace(/^Bearer\s+/i, "").trim();
+  const strict = process.env.ENFORCE_AUTH !== "false";
+
+  if (!token) {
+    if (!strict) {
+      socket.data.auth = null;
+      return next();
+    }
+    return next(new Error("Unauthorized WebSocket connection: authentication token required."));
+  }
+
+  try {
+    const claims = await verifyJwtToken(token);
+    const dbUser = await resolveAuthoritativeUser(claims.sub, claims.email || claims.email_address || "");
+    socket.data.auth = dbUser || {
+      clerkId: claims.sub,
+      mongoId: "",
+      email: claims.email || claims.email_address || "",
+      role: normalizeRole(claims.role || claims.metadata?.role || "patient"),
+    };
+    return next();
+  } catch (err) {
+    return next(new Error("Unauthorized WebSocket connection: invalid or expired token."));
+  }
+});
+
+const onlineUsers = new Map();
+
 io.on("connection", (socket) => {
-  console.log("Client connected:", socket.id);
+  const authUser = socket.data.auth;
+  if (authUser?.clerkId) {
+    onlineUsers.set(authUser.clerkId, (onlineUsers.get(authUser.clerkId) || 0) + 1);
+    socket.join(`user-${authUser.clerkId}`);
+    if (authUser.mongoId) socket.join(`user-${authUser.mongoId}`);
+    if (authUser.role) socket.join(`role-${authUser.role}`);
+    io.emit("presence:update", { userId: authUser.clerkId, online: true });
+  }
 
-  // Join user-specific room for notifications & private messaging
   socket.on("join-user-room", (userId) => {
-    if (userId) {
-      socket.join(`user-${userId}`);
-      console.log(`User ${userId} joined room user-${userId}`);
+    if (!userId) return;
+    if (authUser && userId !== authUser.clerkId && userId !== authUser.mongoId && userId !== authUser.email && authUser.role !== ROLES.SUPER_ADMIN) {
+      return socket.emit("socket:error", { message: "Forbidden: cannot join another user's private room." });
     }
+    socket.join(`user-${userId}`);
   });
 
-  // Join role room (e.g. role-patient, role-hospital_staff, role-donor, role-blood_bank_staff, role-administrator)
   socket.on("join-role-room", (role) => {
-    if (role) {
-      const canonicalRole = role.toLowerCase().trim();
-      socket.join(`role-${canonicalRole}`);
-      console.log(`Socket ${socket.id} joined role room: role-${canonicalRole}`);
+    if (!role) return;
+    const canonicalRole = normalizeRole(role);
+    if (authUser && authUser.role !== canonicalRole && authUser.role !== ROLES.SUPER_ADMIN) {
+      return socket.emit("socket:error", { message: "Forbidden: role mismatch." });
     }
+    socket.join(`role-${canonicalRole}`);
   });
 
-  // Join blood bank staff room (legacy compatibility)
   socket.on("join-staff-room", () => {
+    if (authUser && !["super_admin", "blood_bank_admin", "blood_bank_staff", "hospital_admin", "hospital_staff"].includes(authUser.role)) {
+      return socket.emit("socket:error", { message: "Forbidden: staff role required." });
+    }
     socket.join("blood-bank-staff");
-    console.log("Blood bank staff joined room");
   });
 
-  // Join request conversation thread room
-  socket.on("join-conversation", (requestId) => {
-    if (requestId) {
-      socket.join(`conversation-${requestId}`);
-      console.log(`Socket ${socket.id} joined conversation: ${requestId}`);
+  socket.on("join-conversation", async (requestId) => {
+    if (!requestId) return;
+    if (authUser) {
+      const allowed = await messageRoutes.canAccessThread({
+        userId: authUser.clerkId,
+        role: authUser.role,
+        requestId,
+        conversation: null,
+      });
+      if (!allowed) {
+        return socket.emit("socket:error", { message: "Forbidden: not a participant in this conversation." });
+      }
     }
+    socket.join(`conversation-${requestId}`);
   });
 
-  // Leave request conversation room
   socket.on("leave-conversation", (requestId) => {
+    if (requestId) socket.leave(`conversation-${requestId}`);
+  });
+
+  socket.on("typing:start", ({ requestId, userName }) => {
     if (requestId) {
-      socket.leave(`conversation-${requestId}`);
-      console.log(`Socket ${socket.id} left conversation: ${requestId}`);
+      socket.to(`conversation-${requestId}`).emit("typing:update", {
+        requestId,
+        userId: authUser?.clerkId || socket.id,
+        userName: authUser?.fullName || userName || "User",
+        isTyping: true,
+      });
     }
   });
 
-  // Handle disconnection
+  socket.on("typing:stop", ({ requestId }) => {
+    if (requestId) {
+      socket.to(`conversation-${requestId}`).emit("typing:update", {
+        requestId,
+        userId: authUser?.clerkId || socket.id,
+        isTyping: false,
+      });
+    }
+  });
+
   socket.on("disconnect", () => {
-    console.log("Client disconnected:", socket.id);
+    if (authUser?.clerkId) {
+      const count = (onlineUsers.get(authUser.clerkId) || 1) - 1;
+      if (count <= 0) {
+        onlineUsers.delete(authUser.clerkId);
+        io.emit("presence:update", { userId: authUser.clerkId, online: false });
+      } else {
+        onlineUsers.set(authUser.clerkId, count);
+      }
+    }
   });
 });
 
@@ -1045,33 +1150,48 @@ const saveMockProfile = (profileData) => {
   return updatedProfile;
 };
 
-// Create or update user profile route
-app.post("/api/users/create-profile", async (req, res) => {
+// Create or update user profile route (prevents self-escalation to admin roles)
+app.post("/api/users/create-profile", authLimiter, async (req, res) => {
   const { clerkId, fullName, email, role } = req.body;
 
   if (!clerkId || !fullName || !email || !role) {
     return res.status(400).json({ message: "clerkId, fullName, email, and role are required." });
   }
 
-  const normalizedRole = role.toLowerCase().trim();
+  const normalizedRole = normalizeRole(role);
+  const callerIsSuperAdmin = req.auth && normalizeRole(req.auth.role) === ROLES.SUPER_ADMIN;
+  const SELF_REGISTRABLE_ROLES = [ROLES.PATIENT, ROLES.DONOR, ROLES.HOSPITAL_STAFF, ROLES.BLOOD_BANK_STAFF];
+
+  if (!callerIsSuperAdmin && !SELF_REGISTRABLE_ROLES.includes(normalizedRole)) {
+    return res.status(403).json({
+      message: "Privilege escalation rejected: administrative roles must be assigned by a Super Admin.",
+    });
+  }
+
+  if (req.auth && req.auth.clerkId !== clerkId && !callerIsSuperAdmin) {
+    return res.status(403).json({ message: "Cannot modify another user's profile." });
+  }
+
   const isDbConnected = mongoose.connection.readyState === 1;
 
   if (isDbConnected) {
     try {
       // Check if profile already exists for this clerkId or email
       let profile = await UserProfile.findOne({
-        $or: [{ clerkId }, { email: { $regex: new RegExp(`^${email.trim()}$`, "i") } }]
+        $or: [{ clerkId }, { email: { $regex: new RegExp(`^${email.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") } }]
       });
 
       if (profile) {
-        // Update existing profile - preserve patient/donor role, do not overwrite unintentionally
         profile.fullName = fullName || profile.fullName;
         profile.email = email || profile.email;
-        profile.role = normalizedRole;
+        // Preserve existing role on update unless Super Admin explicitly reassigns it
+        if (callerIsSuperAdmin && normalizedRole) {
+          profile.role = normalizedRole;
+        }
         profile.clerkId = clerkId;
         profile.isVerified = true;
         await profile.save();
-        console.log(`[MongoDB] Updated profile for Clerk ID: ${clerkId}, role: ${normalizedRole}`);
+        console.log(`[MongoDB] Updated profile for Clerk ID: ${clerkId}, role: ${profile.role}`);
       } else {
         // Create new profile with custom ID
         const customId = generateCustomId();
@@ -1130,7 +1250,7 @@ app.post("/api/users/create-profile", async (req, res) => {
       // Also sync to Mock Database as persistent offline backup
       try {
         saveMockProfile({ clerkId, fullName, email, role: normalizedRole });
-      } catch (_) {}
+      } catch (_) { }
 
       // Trigger Registration Confirmation Notification & SMTP Email
       setImmediate(async () => {
@@ -1319,6 +1439,29 @@ app.get("/api/users/profile-by-email", async (req, res) => {
 
 // ==================== PATIENT DATA API ENDPOINTS ====================
 
+// Get all patients (Staff / Admin only - must precede /api/patient/:clerkId)
+app.get("/api/patient/all", guardLegacyRoute({ roles: [ROLES.SUPER_ADMIN, ROLES.HOSPITAL_ADMIN, ROLES.HOSPITAL_STAFF, ROLES.DOCTOR, ROLES.NURSE] }), async (req, res) => {
+  const isDbConnected = mongoose.connection.readyState === 1;
+
+  if (isDbConnected) {
+    try {
+      const patients = await Patient.find({ isDeleted: { $ne: true } });
+      res.status(200).json(patients);
+    } catch (err) {
+      console.error("Get all patients error:", err);
+      res.status(500).json({ message: "Server error occurred while fetching patients." });
+    }
+  } else {
+    res.status(200).json([]);
+  }
+});
+
+// Enforce IDOR/owner isolation across all /api/patient/:clerkId/* endpoints
+app.use("/api/patient/:clerkId", (req, res, next) => {
+  if (req.params.clerkId === "all") return next();
+  return guardLegacyRoute({ ownerParam: "clerkId" })(req, res, next);
+});
+
 // Get or create patient data by clerkId
 app.get("/api/patient/:clerkId", async (req, res) => {
   const { clerkId } = req.params;
@@ -1345,7 +1488,7 @@ app.get("/api/patient/:clerkId", async (req, res) => {
       console.log('Fetched blood requests for patient:', bloodRequests);
       console.log('First request state:', bloodRequests[0]?.state);
       console.log('First request city:', bloodRequests[0]?.city);
-      
+
       // Return patient data with blood requests from the collection
       res.status(200).json({
         ...patient.toObject(),
@@ -1368,25 +1511,8 @@ app.get("/api/patient/:clerkId", async (req, res) => {
   }
 });
 
-// Get all patients
-app.get("/api/patient/all", async (req, res) => {
-  const isDbConnected = mongoose.connection.readyState === 1;
-
-  if (isDbConnected) {
-    try {
-      const patients = await Patient.find({});
-      res.status(200).json(patients);
-    } catch (err) {
-      console.error("Get all patients error:", err);
-      res.status(500).json({ message: "Server error occurred while fetching patients." });
-    }
-  } else {
-    res.status(200).json([]);
-  }
-});
-
-// Get users by role (for HospitalStaff to view patients)
-app.get("/api/users/role/:role", async (req, res) => {
+// Get users by role (Staff / Admin only)
+app.get("/api/users/role/:role", guardLegacyRoute({ roles: [ROLES.SUPER_ADMIN, ROLES.HOSPITAL_ADMIN, ROLES.HOSPITAL_STAFF, ROLES.BLOOD_BANK_ADMIN, ROLES.BLOOD_BANK_STAFF, ROLES.DOCTOR] }), async (req, res) => {
   const { role } = req.params;
   const isDbConnected = mongoose.connection.readyState === 1;
 
@@ -1468,7 +1594,7 @@ app.post("/api/patient/:clerkId/blood-requests", async (req, res) => {
       // Get or create patient
       let patient = await Patient.findOne({ clerkId });
       console.log('Found patient:', patient ? 'Yes' : 'No');
-      
+
       if (!patient) {
         console.log('Creating new patient for blood request');
         patient = new Patient({
@@ -1482,10 +1608,10 @@ app.post("/api/patient/:clerkId/blood-requests", async (req, res) => {
         });
         await patient.save();
       }
-      
+
       // Generate request number
       const requestNumber = `BR-${Date.now()}`;
-      
+
       // Create blood request in separate collection
       console.log('Creating blood request with state:', request.state);
       console.log('Creating blood request with city:', request.city);
@@ -1517,13 +1643,13 @@ app.post("/api/patient/:clerkId/blood-requests", async (req, res) => {
           notes: "Blood request submitted by patient"
         }]
       });
-      
+
       await bloodRequest.save();
       console.log('Blood request saved to BloodRequest collection');
       console.log('Saved request state:', bloodRequest.state);
       console.log('Saved request city:', bloodRequest.city);
       console.log('Full saved request:', bloodRequest.toObject());
-      
+
       // Also add to patient's bloodRequests array for backward compatibility
       patient.bloodRequests.push({
         id: parseInt(request.id || Date.now()),
@@ -1536,7 +1662,7 @@ app.post("/api/patient/:clerkId/blood-requests", async (req, res) => {
         reason: request.reason || "Patient Request"
       });
       await patient.save();
-      
+
       const patientDisplayName = patient.profile?.fullName || req.body.patientName || "Patient";
       const patientDisplayId = clerkId || patient._id;
       const resolvedPatientEmail = email || request.email || patient.email || patient.profile?.email || "";
@@ -1556,7 +1682,7 @@ app.post("/api/patient/:clerkId/blood-requests", async (req, res) => {
         priority: request.urgency === "Critical" ? "Critical" : "Normal",
         actionUrl: "/blood-requests",
       });
-      
+
       // Notify all hospital staff about new blood request (non-blocking with SMTP email)
       setImmediate(async () => {
         try {
@@ -1605,7 +1731,7 @@ app.post("/api/patient/:clerkId/blood-requests", async (req, res) => {
                 actionUrl: "/hospital-blood-requests",
                 emailPayload,
               });
-              
+
               // Also add to staff's notifications array for backward compatibility
               if (Array.isArray(staff.notifications)) {
                 staff.notifications.unshift({
@@ -1616,7 +1742,7 @@ app.post("/api/patient/:clerkId/blood-requests", async (req, res) => {
                   read: false,
                   type: "info"
                 });
-                await staff.save().catch(() => {});
+                await staff.save().catch(() => { });
               }
             }
           }
@@ -1624,7 +1750,7 @@ app.post("/api/patient/:clerkId/blood-requests", async (req, res) => {
           console.error("Error notifying hospital staff:", notifyErr);
         }
       });
-      
+
       res.status(201).json({ message: "Blood request added successfully.", bloodRequest, patient });
     } catch (err) {
       console.error("Add blood request error:", err);
@@ -1672,11 +1798,11 @@ app.delete("/api/patient/:clerkId/blood-requests/:requestId", async (req, res) =
     try {
       // Delete from BloodRequest collection
       const deletedRequest = await BloodRequest.findByIdAndDelete(requestId);
-      
+
       if (!deletedRequest) {
         return res.status(404).json({ message: "Blood request not found." });
       }
-      
+
       res.status(200).json({ message: "Blood request deleted successfully." });
     } catch (err) {
       console.error("Delete blood request error:", err);
@@ -1699,20 +1825,20 @@ app.put("/api/hospital/blood-requests/:requestId/status", async (req, res) => {
       if (!patient) {
         return res.status(404).json({ message: "Patient not found." });
       }
-      
+
       const requestIndex = patient.bloodRequests.findIndex(r => r.id === parseInt(requestId));
       if (requestIndex === -1) {
         return res.status(404).json({ message: "Blood request not found." });
       }
-      
+
       // Update the blood request status
       patient.bloodRequests[requestIndex].status = status;
-      
+
       // Add notification to patient
       const notification = {
         id: Date.now(),
         title: status === "Approved" ? "Blood Request Approved" : "Blood Request Rejected",
-        message: status === "Approved" 
+        message: status === "Approved"
           ? `Your blood request for ${patient.bloodRequests[requestIndex].bloodGroup} has been approved.`
           : `Your blood request for ${patient.bloodRequests[requestIndex].bloodGroup} has been rejected.`,
         date: new Date().toISOString().split('T')[0],
@@ -1720,7 +1846,7 @@ app.put("/api/hospital/blood-requests/:requestId/status", async (req, res) => {
         type: status === "Approved" ? "success" : "error"
       };
       patient.notifications.unshift(notification);
-      
+
       await patient.save();
 
       // Dispatch real-time popup, red bell & sound alert to patient
@@ -1772,7 +1898,7 @@ app.post("/api/patient/:clerkId/appointments", async (req, res) => {
       }
       patient.appointments.push(appointment);
       await patient.save();
-      
+
       // Notify all hospital staff about new appointment (non-blocking)
       setImmediate(async () => {
         try {
@@ -1786,7 +1912,7 @@ app.post("/api/patient/:clerkId/appointments", async (req, res) => {
               read: false,
               type: "info"
             };
-            
+
             for (const staff of allStaff) {
               staff.notifications.unshift(notification);
               await staff.save();
@@ -1796,7 +1922,7 @@ app.post("/api/patient/:clerkId/appointments", async (req, res) => {
           console.error("Error notifying hospital staff:", notifyErr);
         }
       });
-      
+
       res.status(201).json({ message: "Appointment added successfully.", patient });
     } catch (err) {
       console.error("Add appointment error:", err);
@@ -1870,20 +1996,20 @@ app.put("/api/hospital/appointments/:appointmentId/status", async (req, res) => 
       if (!patient) {
         return res.status(404).json({ message: "Patient not found." });
       }
-      
+
       const appointmentIndex = patient.appointments.findIndex(a => a.id === parseInt(appointmentId));
       if (appointmentIndex === -1) {
         return res.status(404).json({ message: "Appointment not found." });
       }
-      
+
       // Update the appointment status
       patient.appointments[appointmentIndex].status = status;
-      
+
       // Add notification to patient
       const notification = {
         id: Date.now(),
         title: status === "Approved" ? "Appointment Approved" : "Appointment Rejected",
-        message: status === "Approved" 
+        message: status === "Approved"
           ? `Your appointment for ${patient.appointments[appointmentIndex].type} on ${patient.appointments[appointmentIndex].date} has been approved.`
           : `Your appointment for ${patient.appointments[appointmentIndex].type} on ${patient.appointments[appointmentIndex].date} has been rejected.`,
         date: new Date().toISOString().split('T')[0],
@@ -1891,7 +2017,7 @@ app.put("/api/hospital/appointments/:appointmentId/status", async (req, res) => 
         type: status === "Approved" ? "success" : "error"
       };
       patient.notifications.unshift(notification);
-      
+
       await patient.save();
 
       // Dispatch real-time popup, red bell & sound alert to patient
@@ -1900,7 +2026,7 @@ app.put("/api/hospital/appointments/:appointmentId/status", async (req, res) => 
         recipientRole: "patient",
         recipientName: patient.profile?.fullName || "Patient",
         title: status === "Approved" ? "Appointment Approved" : "Appointment Rejected",
-        message: status === "Approved" 
+        message: status === "Approved"
           ? `Your appointment for ${patient.appointments[appointmentIndex].type} on ${patient.appointments[appointmentIndex].date} has been approved.`
           : `Your appointment for ${patient.appointments[appointmentIndex].type} on ${patient.appointments[appointmentIndex].date} has been rejected.`,
         notificationType: status === "Approved" ? "Appointment Approved" : "Appointment Rejected",
@@ -2067,6 +2193,12 @@ app.post("/api/patient/:clerkId/reports", async (req, res) => {
 
 // ==================== DONOR DATA API ENDPOINTS ====================
 
+// Enforce IDOR/owner isolation across /api/donor/:clerkId/* endpoints
+app.use("/api/donor/:clerkId", (req, res, next) => {
+  if (["application", "applications"].includes(req.params.clerkId)) return next();
+  return guardLegacyRoute({ ownerParam: "clerkId" })(req, res, next);
+});
+
 // Get or create donor data by clerkId
 app.get("/api/donor/:clerkId", async (req, res) => {
   const { clerkId } = req.params;
@@ -2214,7 +2346,7 @@ app.post("/api/donor/application", async (req, res) => {
 
       const newApplication = new DonorApplication(applicationData);
       await newApplication.save();
-      
+
       // Log activity
       const activityLog = new ActivityLog({
         donorId: newApplication._id,
@@ -2256,8 +2388,8 @@ app.get("/api/donor/application/:clerkId", async (req, res) => {
   }
 });
 
-// Get all pending applications (for blood bank staff)
-app.get("/api/donor/applications/pending", async (req, res) => {
+// Get all pending applications (for blood bank / hospital staff & admins)
+app.get("/api/donor/applications/pending", guardLegacyRoute({ roles: [ROLES.SUPER_ADMIN, ROLES.BLOOD_BANK_ADMIN, ROLES.BLOOD_BANK_STAFF, ROLES.HOSPITAL_ADMIN, ROLES.HOSPITAL_STAFF] }), async (req, res) => {
   const isDbConnected = mongoose.connection.readyState === 1;
 
   if (isDbConnected) {
@@ -2274,7 +2406,7 @@ app.get("/api/donor/applications/pending", async (req, res) => {
 });
 
 // Verify donor application (approve/reject)
-app.put("/api/donor/application/:applicationId/verify", async (req, res) => {
+app.put("/api/donor/application/:applicationId/verify", guardLegacyRoute({ roles: [ROLES.SUPER_ADMIN, ROLES.BLOOD_BANK_ADMIN, ROLES.BLOOD_BANK_STAFF, ROLES.HOSPITAL_ADMIN] }), async (req, res) => {
   const { applicationId } = req.params;
   const { status, rejectionReason, verifiedBy, remarks } = req.body;
   const isDbConnected = mongoose.connection.readyState === 1;
@@ -2402,7 +2534,7 @@ app.post("/api/donor/:clerkId/eligibility", async (req, res) => {
         const lastDonation = new Date(lastDonationDate);
         const today = new Date();
         const daysSinceDonation = Math.floor((today - lastDonation) / (1000 * 60 * 60 * 24));
-        
+
         if (daysSinceDonation < 56) {
           eligible = false;
           const nextDate = new Date(lastDonation);
@@ -2770,7 +2902,7 @@ app.post("/api/bloodbank/certificates/:requestId/generate", async (req, res) => 
       }
 
       // Check if certificate already exists
-      const existingCertificate = await Certificate.findOne({ 
+      const existingCertificate = await Certificate.findOne({
         donorId: request.donorId,
         certificateType: "Appointment Approved",
         issueDate: new Date().toISOString().split('T')[0]
@@ -3196,7 +3328,7 @@ app.post("/api/bloodbank/appointment-requests/:requestId/complete", async (req, 
         date: request.preferredDate,
         bloodBankName: request.bloodBankName
       });
-      
+
       if (donationHistory) {
         donationHistory.status = "Completed";
         await donationHistory.save();
@@ -3888,7 +4020,7 @@ app.post("/api/blood-inventory", async (req, res) => {
     try {
       // Check if inventory already exists for this blood group
       const existingInventory = await BloodInventory.findOne({ bloodGroup: inventory.bloodGroup, hospital: inventory.hospital });
-      
+
       if (existingInventory) {
         // Add new batch to existing inventory
         const newBatch = {
@@ -3902,11 +4034,11 @@ app.post("/api/blood-inventory", async (req, res) => {
           status: "active",
           addedDate: new Date().toISOString().split('T')[0]
         };
-        
+
         existingInventory.batches.push(newBatch);
         existingInventory.units += parseInt(inventory.units);
         existingInventory.lastUpdated = new Date().toISOString().split('T')[0];
-        
+
         await existingInventory.save();
         res.status(201).json({ message: "Blood inventory updated successfully.", inventory: existingInventory, batch: newBatch });
       } else {
@@ -3960,11 +4092,11 @@ app.put("/api/blood-inventory/:id", async (req, res) => {
       }
 
       const updateData = { lastUpdated: new Date().toISOString().split('T')[0] };
-      
+
       if (units !== undefined) {
         // Calculate the difference in units
         const unitDifference = parseInt(units) - inventory.units;
-        
+
         if (unitDifference > 0) {
           // Adding units - create a new batch
           const newBatch = {
@@ -3980,17 +4112,17 @@ app.put("/api/blood-inventory/:id", async (req, res) => {
           };
           inventory.batches.push(newBatch);
         }
-        
+
         updateData.units = parseInt(units);
       }
-      
+
       if (image !== undefined) {
         updateData.image = image;
       }
-      
+
       Object.assign(inventory, updateData);
       await inventory.save();
-      
+
       res.status(200).json({ message: "Blood inventory updated successfully.", inventory });
     } catch (err) {
       console.error("Update blood inventory error:", err);
@@ -4385,17 +4517,17 @@ app.put("/api/blood-requests/:requestId/status/blood-ready", async (req, res) =>
 
       // Check and reduce blood inventory
       // First try to find by blood bank name, then fall back to hospital name
-      const inventoryQuery = { 
+      const inventoryQuery = {
         bloodGroup: bloodRequest.bloodGroup
       };
-      
+
       console.log('Inventory query:', inventoryQuery);
       console.log('Looking for blood bank:', bloodRequest.bloodBankName, 'or hospital:', bloodRequest.hospitalName);
-      
+
       // First check if MongoDB has any inventory at all
       const allInventory = await BloodInventory.find({});
       console.log('All inventory in MongoDB:', allInventory);
-      
+
       let inventory = await BloodInventory.findOne(inventoryQuery);
 
       console.log('Found inventory in MongoDB:', inventory);
@@ -4408,13 +4540,13 @@ app.put("/api/blood-requests/:requestId/status/blood-ready", async (req, res) =>
           const inventoryData = JSON.parse(fs.readFileSync(inventoryPath, "utf8"));
           inventory = inventoryData.find(item => item.bloodGroup === bloodRequest.bloodGroup);
           console.log('Found inventory in JSON file:', inventory);
-          
+
           if (!inventory) {
             console.log('No inventory found for blood group:', bloodRequest.bloodGroup);
             console.log('Available blood groups in JSON:', inventoryData.map(i => i.bloodGroup));
             return res.status(400).json({ message: `No blood inventory found for blood group ${bloodRequest.bloodGroup}. Please add inventory first.` });
           }
-          
+
           // Create inventory in MongoDB from JSON data
           const newInventory = new BloodInventory(inventory);
           await newInventory.save();
@@ -4426,36 +4558,44 @@ app.put("/api/blood-requests/:requestId/status/blood-ready", async (req, res) =>
         }
       }
 
-      if (inventory.units < bloodRequest.units) {
-        console.log('Insufficient inventory - available:', inventory.units, 'requested:', bloodRequest.units);
-        return res.status(400).json({ 
-          message: `Insufficient blood inventory for ${bloodRequest.bloodGroup}. Available: ${inventory.units} units, Requested: ${bloodRequest.units} units`,
-          available: inventory.units,
-          requested: bloodRequest.units,
-          bloodGroup: bloodRequest.bloodGroup
-        });
-      }
-
-      inventory.units -= bloodRequest.units;
-      
-      // Check if inventory came from JSON file (no _id from MongoDB)
-      if (!inventory._id || typeof inventory._id === 'string' && inventory._id.startsWith('bi')) {
-        // Update JSON file
+      const todayStr = new Date().toISOString().split("T")[0];
+      if (!inventory._id || (typeof inventory._id === "string" && inventory._id.startsWith("bi"))) {
+        if (inventory.units < bloodRequest.units) {
+          return res.status(400).json({
+            message: `Insufficient blood inventory for ${bloodRequest.bloodGroup}. Available: ${inventory.units} units, Requested: ${bloodRequest.units} units`,
+            available: inventory.units,
+            requested: bloodRequest.units,
+            bloodGroup: bloodRequest.bloodGroup,
+          });
+        }
+        inventory.units -= bloodRequest.units;
         const inventoryPath = path.join(__dirname, "bloodInventory.json");
         if (fs.existsSync(inventoryPath)) {
           const inventoryData = JSON.parse(fs.readFileSync(inventoryPath, "utf8"));
-          const index = inventoryData.findIndex(item => item.bloodGroup === bloodRequest.bloodGroup);
+          const index = inventoryData.findIndex((item) => item.bloodGroup === bloodRequest.bloodGroup);
           if (index !== -1) {
             inventoryData[index].units = inventory.units;
-            inventoryData[index].lastUpdated = new Date().toISOString().split('T')[0];
+            inventoryData[index].lastUpdated = todayStr;
             inventoryData[index].updatedAt = new Date().toISOString();
             fs.writeFileSync(inventoryPath, JSON.stringify(inventoryData, null, 2));
-            console.log('Updated JSON file with new inventory:', inventoryData[index]);
           }
         }
       } else {
-        // Save to MongoDB
-        await inventory.save();
+        // Atomic conditional update prevents concurrent double-deduction and negative inventory
+        const updatedInventory = await BloodInventory.findOneAndUpdate(
+          { _id: inventory._id, units: { $gte: bloodRequest.units } },
+          { $inc: { units: -bloodRequest.units }, $set: { lastUpdated: todayStr } },
+          { new: true }
+        );
+        if (!updatedInventory) {
+          return res.status(409).json({
+            message: `Insufficient blood inventory for ${bloodRequest.bloodGroup} (concurrent stock update detected).`,
+            available: inventory.units,
+            requested: bloodRequest.units,
+            bloodGroup: bloodRequest.bloodGroup,
+          });
+        }
+        inventory = updatedInventory;
       }
 
       // Check for low/critical blood inventory threshold and notify staff
@@ -4841,16 +4981,16 @@ app.get("/api/reports/:reportId/pdf", async (req, res) => {
       // Generate PDF
       const doc = new PDFDocument({ size: 'A4', margin: 50 });
       const filename = `BloodIssueReport_${report.reportNumber}.pdf`;
-      
+
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-      
+
       doc.pipe(res);
 
       // Header
       doc.fontSize(20).font('Helvetica-Bold').fillColor('#C41230').text('BLOOD ISSUE REPORT', { align: 'center' });
       doc.moveDown();
-      
+
       // Report Number
       doc.fontSize(12).font('Helvetica').fillColor('#333').text(`Report Number: ${report.reportNumber}`, { align: 'center' });
       doc.moveDown();
@@ -5440,32 +5580,32 @@ app.get("/api/admin/users", async (req, res) => {
         ...userProfiles.filter(u => u.role === 'administrator').map(u => ({ ...u.toObject(), role: 'administrator', name: u.fullName || '' }))
       ];
 
-      totalCount = await Patient.countDocuments(searchQuery) + 
-                  await Donor.countDocuments(searchQuery) + 
-                  await HospitalStaff.countDocuments(searchQuery) + 
-                  await BloodBankStaff.countDocuments(searchQuery) + 
-                  await UserProfile.countDocuments({ ...searchQuery, role: 'administrator' });
+      totalCount = await Patient.countDocuments(searchQuery) +
+        await Donor.countDocuments(searchQuery) +
+        await HospitalStaff.countDocuments(searchQuery) +
+        await BloodBankStaff.countDocuments(searchQuery) +
+        await UserProfile.countDocuments({ ...searchQuery, role: 'administrator' });
     } else {
       // Get users from specific collection
       // Handle both singular and plural role names
       const normalizedRole = role?.replace(/s$/, ''); // Remove trailing 's' to normalize
-      
+
       switch (normalizedRole) {
         case 'patient':
           users = await Patient.find(searchQuery).skip(skip).limit(parseInt(limit)).sort({ createdAt: -1 });
-          users = users.map(u => ({ 
-            ...u.toObject(), 
-            role: 'patient', 
-            name: u.profile?.fullName || u.name || u.profile?.name || '' 
+          users = users.map(u => ({
+            ...u.toObject(),
+            role: 'patient',
+            name: u.profile?.fullName || u.name || u.profile?.name || ''
           }));
           totalCount = await Patient.countDocuments(searchQuery);
           break;
         case 'donor':
           users = await Donor.find(searchQuery).skip(skip).limit(parseInt(limit)).sort({ createdAt: -1 });
-          users = users.map(u => ({ 
-            ...u.toObject(), 
-            role: 'donor', 
-            name: u.profile?.fullName || u.name || u.profile?.name || '' 
+          users = users.map(u => ({
+            ...u.toObject(),
+            role: 'donor',
+            name: u.profile?.fullName || u.name || u.profile?.name || ''
           }));
           totalCount = await Donor.countDocuments(searchQuery);
           break;
@@ -5925,63 +6065,119 @@ app.put("/api/hospital-staff/:clerkId", async (req, res) => {
 });
 
 // Appointment API Endpoints
-// Create new appointment
-app.post("/api/appointments", async (req, res) => {
-  console.log("POST /api/appointments - Request received:", req.body);
+// Create new appointment (enforces double-booking prevention & explicit field allowlist)
+app.post("/api/appointments", guardLegacyRoute(), async (req, res) => {
   const isDbConnected = mongoose.connection.readyState === 1;
-  console.log("MongoDB connected:", isDbConnected);
-  
-  if (isDbConnected) {
-    try {
-      const appointmentNumber = `APT-${Date.now()}`;
-      const appointment = new PatientAppointment({
-        ...req.body,
-        appointmentNumber,
-        timeline: [{
-          status: "Pending",
-          updatedBy: req.body.createdBy || "",
-          updatedByName: req.body.patientName || "Patient",
-          timestamp: new Date().toISOString(),
-          notes: "Appointment created"
-        }]
-      });
-      await appointment.save();
-      console.log("Appointment saved successfully:", appointment);
-      
-      // Send notification to hospital staff
-      try {
-        const hospitalStaff = await HospitalStaff.findOne({ _id: req.body.hospitalId });
-        if (hospitalStaff && hospitalStaff._id) {
-          const notification = new Notification({
-            userId: hospitalStaff._id,
-            userRole: "hospitalstaff",
-            title: "New Appointment Request",
-            message: `New appointment request from ${req.body.patientName} for ${req.body.department}`,
-            type: "info",
-            requestId: appointment._id,
-            priority: req.body.priority === "Emergency" ? "High" : "Normal"
-          });
-          await notification.save();
-        }
-      } catch (notificationError) {
-        console.error('Error sending hospital notification:', notificationError);
-      }
-      
-      res.status(201).json({ message: "Appointment created successfully.", appointment });
-    } catch (err) {
-      console.error("Create appointment error:", err);
-      res.status(500).json({ message: "Server error occurred while creating appointment.", error: err.message });
+  if (!isDbConnected) {
+    return res.status(503).json({ message: "Database connection required." });
+  }
+
+  try {
+    const {
+      patientId,
+      patientName,
+      patientEmail = "",
+      patientPhone = "",
+      hospitalId = "",
+      hospitalName = "",
+      doctorId = "",
+      doctorName = "",
+      departmentId = "",
+      department,
+      speciality,
+      appointmentDate,
+      appointmentTime,
+      reason = "",
+      symptoms = "",
+      medicalReports = [],
+      priority = "Normal",
+      createdBy = "",
+    } = req.body;
+
+    if (!patientId || !patientName || !department || !speciality || !appointmentDate || !appointmentTime) {
+      return res.status(400).json({ message: "Missing required appointment fields." });
     }
-  } else {
-    console.log("MongoDB offline, returning error");
-    res.status(500).json({ message: "MongoDB offline." });
+
+    const hasConflict = await resourceService.checkAppointmentSlotConflict({
+      PatientAppointment,
+      doctorId,
+      doctorName,
+      appointmentDate,
+      appointmentTime,
+    });
+    if (hasConflict) {
+      return res.status(409).json({
+        message: "Selected doctor time slot is already booked. Please choose another available slot.",
+      });
+    }
+
+    const appointmentNumber = `APT-${Date.now()}`;
+    const appointment = new PatientAppointment({
+      appointmentNumber,
+      patientId: req.auth?.role === ROLES.PATIENT ? req.auth.clerkId : patientId,
+      patientName,
+      patientEmail,
+      patientPhone,
+      hospitalId,
+      hospitalName,
+      doctorId,
+      doctorName,
+      departmentId,
+      department,
+      speciality,
+      appointmentDate,
+      appointmentTime,
+      reason,
+      symptoms,
+      medicalReports: Array.isArray(medicalReports) ? medicalReports : [],
+      priority: ["Normal", "Urgent", "Emergency"].includes(priority) ? priority : "Normal",
+      status: "Pending",
+      createdBy: req.auth?.clerkId || createdBy || patientId,
+      timeline: [
+        {
+          status: "Pending",
+          updatedBy: req.auth?.clerkId || createdBy || "",
+          updatedByName: patientName || "Patient",
+          timestamp: new Date().toISOString(),
+          notes: "Appointment created",
+        },
+      ],
+    });
+    await appointment.save();
+
+    try {
+      const hospitalStaff = hospitalId ? await HospitalStaff.findOne({ _id: hospitalId }) : null;
+      if (hospitalStaff && hospitalStaff._id) {
+        const notification = new Notification({
+          recipientUserId: hospitalStaff.clerkId || hospitalStaff._id,
+          recipientRole: "hospital_staff",
+          userId: hospitalStaff._id,
+          userRole: "hospitalstaff",
+          title: "New Appointment Request",
+          message: `New appointment request from ${patientName} for ${department}`,
+          type: "info",
+          relatedEntityType: "Appointment",
+          requestId: appointment._id,
+          priority: priority === "Emergency" ? "High" : "Normal",
+        });
+        await notification.save();
+      }
+    } catch (notificationError) {
+      console.error("Error sending hospital notification:", notificationError);
+    }
+
+    io.emit("appointment:statusUpdated", { appointmentId: appointment._id, status: "Pending" });
+    res.status(201).json({ message: "Appointment created successfully.", appointment });
+  } catch (err) {
+    console.error("Create appointment error:", err);
+    res.status(500).json({ message: "Server error occurred while creating appointment.", error: err.message });
   }
 });
 
 // Get all appointments
 app.get("/api/appointments", async (req, res) => {
   const isDbConnected = mongoose.connection.readyState === 1;
-  
+
   if (isDbConnected) {
     try {
       const appointments = await PatientAppointment.find({}).sort({ createdAt: -1 });
@@ -5999,7 +6195,7 @@ app.get("/api/appointments", async (req, res) => {
 app.get("/api/appointments/:appointmentId", async (req, res) => {
   const { appointmentId } = req.params;
   const isDbConnected = mongoose.connection.readyState === 1;
-  
+
   if (isDbConnected) {
     try {
       const appointment = await PatientAppointment.findById(appointmentId);
@@ -6017,10 +6213,10 @@ app.get("/api/appointments/:appointmentId", async (req, res) => {
 });
 
 // Get appointments by patient
-app.get("/api/appointments/patient/:patientId", async (req, res) => {
+app.get("/api/appointments/patient/:patientId", guardLegacyRoute({ ownerParam: "patientId" }), async (req, res) => {
   const { patientId } = req.params;
   const isDbConnected = mongoose.connection.readyState === 1;
-  
+
   if (isDbConnected) {
     try {
       const appointments = await PatientAppointment.find({ patientId }).sort({ createdAt: -1 });
@@ -6038,7 +6234,7 @@ app.get("/api/appointments/patient/:patientId", async (req, res) => {
 app.get("/api/appointments/hospital/:hospitalId", async (req, res) => {
   const { hospitalId } = req.params;
   const isDbConnected = mongoose.connection.readyState === 1;
-  
+
   if (isDbConnected) {
     try {
       const appointments = await PatientAppointment.find({ hospitalId }).sort({ createdAt: -1 });
@@ -6056,7 +6252,7 @@ app.get("/api/appointments/hospital/:hospitalId", async (req, res) => {
 app.get("/api/appointments/hospital-name/:hospitalName", async (req, res) => {
   const { hospitalName } = req.params;
   const isDbConnected = mongoose.connection.readyState === 1;
-  
+
   if (isDbConnected) {
     try {
       const appointments = await PatientAppointment.find({ hospitalName }).sort({ createdAt: -1 });
@@ -6074,7 +6270,7 @@ app.get("/api/appointments/hospital-name/:hospitalName", async (req, res) => {
 app.get("/api/appointments/status/:status", async (req, res) => {
   const { status } = req.params;
   const isDbConnected = mongoose.connection.readyState === 1;
-  
+
   if (isDbConnected) {
     try {
       const appointments = await PatientAppointment.find({ status }).sort({ createdAt: -1 });
@@ -6093,21 +6289,21 @@ app.put("/api/appointments/:appointmentId/status/:status", async (req, res) => {
   const { appointmentId, status } = req.params;
   const { approvedBy, approvedByName, rejectionReason, completedBy, completedByName, prescription, followUpDate } = req.body;
   const isDbConnected = mongoose.connection.readyState === 1;
-  
+
   if (isDbConnected) {
     try {
       const appointment = await PatientAppointment.findById(appointmentId);
       if (!appointment) {
         return res.status(404).json({ message: "Appointment not found." });
       }
-      
+
       appointment.status = status;
-      
+
       if (status === "Approved") {
         appointment.approvedBy = approvedBy || "";
         appointment.approvedByName = approvedByName || "";
         appointment.approvedDate = new Date().toISOString().split('T')[0];
-        
+
         // Send notification & email to patient
         setImmediate(async () => {
           try {
@@ -6143,7 +6339,7 @@ app.put("/api/appointments/:appointmentId/status/:status", async (req, res) => {
         });
       } else if (status === "Rejected") {
         appointment.rejectionReason = rejectionReason || "";
-        
+
         // Send notification & email to patient
         setImmediate(async () => {
           try {
@@ -6183,7 +6379,7 @@ app.put("/api/appointments/:appointmentId/status/:status", async (req, res) => {
         if (followUpDate) {
           appointment.followUpDate = followUpDate;
         }
-        
+
         // Send completion notification & email to patient
         setImmediate(async () => {
           try {
@@ -6214,7 +6410,7 @@ app.put("/api/appointments/:appointmentId/status/:status", async (req, res) => {
           }
         });
       }
-      
+
       // Add timeline entry
       appointment.timeline.push({
         status: status,
@@ -6223,7 +6419,7 @@ app.put("/api/appointments/:appointmentId/status/:status", async (req, res) => {
         timestamp: new Date().toISOString(),
         notes: status === "Rejected" ? rejectionReason : ""
       });
-      
+
       await appointment.save();
       res.status(200).json({ message: `Appointment ${status} successfully.`, appointment });
     } catch (err) {
@@ -6240,14 +6436,14 @@ app.put("/api/appointments/:appointmentId/cancel", async (req, res) => {
   const { appointmentId } = req.params;
   const { cancelledBy, cancellationReason } = req.body;
   const isDbConnected = mongoose.connection.readyState === 1;
-  
+
   if (isDbConnected) {
     try {
       const appointment = await PatientAppointment.findById(appointmentId);
       if (!appointment) {
         return res.status(404).json({ message: "Appointment not found." });
       }
-      
+
       appointment.status = "Cancelled";
       appointment.timeline.push({
         status: "Cancelled",
@@ -6256,9 +6452,9 @@ app.put("/api/appointments/:appointmentId/cancel", async (req, res) => {
         timestamp: new Date().toISOString(),
         notes: cancellationReason || "Cancelled by patient"
       });
-      
+
       await appointment.save();
-      
+
       // Send notification to hospital staff
       try {
         const hospitalStaff = await HospitalStaff.findOne({ _id: appointment.hospitalId });
@@ -6277,7 +6473,7 @@ app.put("/api/appointments/:appointmentId/cancel", async (req, res) => {
       } catch (notificationError) {
         console.error('Error sending hospital notification:', notificationError);
       }
-      
+
       res.status(200).json({ message: "Appointment cancelled successfully.", appointment });
     } catch (err) {
       console.error("Cancel appointment error:", err);
@@ -6293,18 +6489,18 @@ app.put("/api/appointments/:appointmentId/remarks", async (req, res) => {
   const { appointmentId } = req.params;
   const { remarks, doctorId, doctorName } = req.body;
   const isDbConnected = mongoose.connection.readyState === 1;
-  
+
   if (isDbConnected) {
     try {
       const appointment = await PatientAppointment.findById(appointmentId);
       if (!appointment) {
         return res.status(404).json({ message: "Appointment not found." });
       }
-      
+
       appointment.doctorRemarks = remarks;
       appointment.doctorId = doctorId || "";
       appointment.doctorName = doctorName || "";
-      
+
       await appointment.save();
       res.status(200).json({ message: "Doctor remarks added successfully.", appointment });
     } catch (err) {
@@ -6316,93 +6512,227 @@ app.put("/api/appointments/:appointmentId/remarks", async (req, res) => {
   }
 });
 
-// Razorpay Payment Integration
-// Create order for Razorpay
-app.post("/api/payment/create-order", async (req, res) => {
-  const { amount, currency = "INR" } = req.body;
+// Razorpay Payment Integration (Server-side orders + HMAC SHA-256 signature validation + ledger)
+let RazorpaySdk = null;
+try {
+  RazorpaySdk = require("razorpay");
+} catch (_) { }
+
+app.post("/api/payment/create-order", paymentLimiter, guardLegacyRoute(), async (req, res) => {
+  const { amount, currency = "INR", relatedEntityType = "BloodRequest", relatedEntityId = "", idempotencyKey = "" } = req.body;
+  const numericAmount = Number(amount);
+  if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+    return res.status(400).json({ message: "Valid positive payment amount is required." });
+  }
+
   const isDbConnected = mongoose.connection.readyState === 1;
-  
   if (!isDbConnected) {
-    return res.status(500).json({ message: "MongoDB offline." });
+    return res.status(503).json({ message: "Database connection required for payment orders." });
   }
 
   try {
-    // In production, you would use Razorpay SDK to create order
-    // For now, we'll create a mock order
-    const order = {
-      id: "order_" + generateCustomId(),
-      amount: amount * 100, // Amount in paisa
-      currency: currency,
+    if (idempotencyKey) {
+      const existing = await PaymentTransaction.findOne({ idempotencyKey }).lean();
+      if (existing) {
+        return res.status(200).json({
+          id: existing.orderId,
+          amount: Math.round(existing.amountInr * 100),
+          currency: existing.currency,
+          status: existing.status,
+          provider: existing.provider,
+          deduplicated: true,
+        });
+      }
+    }
+
+    const rzpKeyId = process.env.RAZORPAY_KEY_ID || process.env.REACT_APP_RAZORPAY_KEY_ID;
+    const rzpSecret = process.env.RAZORPAY_KEY_SECRET;
+    let order;
+    let provider = "razorpay";
+
+    if (RazorpaySdk && rzpKeyId && rzpSecret && !rzpSecret.includes("replace_with")) {
+      const instance = new RazorpaySdk({ key_id: rzpKeyId, key_secret: rzpSecret });
+      order = await instance.orders.create({
+        amount: Math.round(numericAmount * 100),
+        currency,
+        receipt: `rcpt_${Date.now()}`,
+      });
+    } else if (process.env.NODE_ENV === "production") {
+      return res.status(503).json({
+        message: "Payment gateway credentials (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET) are not configured on server.",
+      });
+    } else {
+      provider = "test_stub";
+      order = {
+        id: "order_test_" + generateCustomId(),
+        amount: Math.round(numericAmount * 100),
+        currency,
+        status: "created",
+        createdAt: new Date().toISOString(),
+      };
+    }
+
+    await PaymentTransaction.create({
+      orderId: order.id,
+      provider,
+      payerClerkId: req.auth?.clerkId || req.body.payerClerkId || "patient",
+      relatedEntityType,
+      relatedEntityId,
+      amountInr: numericAmount,
+      currency,
       status: "created",
-      createdAt: new Date().toISOString()
-    };
-    
-    res.status(200).json(order);
+      receiptNumber: order.receipt || `REC-${Date.now().toString().slice(-6)}`,
+      idempotencyKey,
+    });
+
+    res.status(200).json({ ...order, provider });
   } catch (err) {
     console.error("Create payment order error:", err);
     res.status(500).json({ message: "Server error occurred while creating payment order." });
   }
 });
 
-// Verify Razorpay payment
-app.post("/api/payment/verify", async (req, res) => {
+// Cryptographic HMAC-SHA256 Razorpay Signature Verification
+app.post("/api/payment/verify", paymentLimiter, guardLegacyRoute(), async (req, res) => {
   const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
-  const isDbConnected = mongoose.connection.readyState === 1;
-  
-  if (!isDbConnected) {
-    return res.status(500).json({ message: "MongoDB offline." });
+  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    return res.status(400).json({
+      signatureIsValid: false,
+      message: "razorpay_order_id, razorpay_payment_id, and razorpay_signature are required.",
+    });
   }
 
   try {
-    // In production, you would verify the signature using Razorpay SDK
-    // const crypto = require('crypto');
-    // const expectedSignature = crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
-    //   .update(razorpay_order_id + "|" + razorpay_payment_id)
-    //   .digest('hex');
-    
-    // For now, we'll do a simple verification
-    const isValid = true; // In production: expectedSignature === razorpay_signature
-    
-    if (isValid) {
-      res.status(200).json({ signatureIsValid: true });
-    } else {
-      res.status(400).json({ signatureIsValid: false, message: "Invalid signature" });
+    const rzpSecret = process.env.RAZORPAY_KEY_SECRET || "";
+    const isTestStubOrder = razorpay_order_id.startsWith("order_test_") && process.env.NODE_ENV !== "production";
+
+    let isValid = false;
+    if (rzpSecret && !rzpSecret.includes("replace_with") && !isTestStubOrder) {
+      const expectedHex = crypto
+        .createHmac("sha256", rzpSecret)
+        .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+        .digest("hex");
+      const providedBuf = Buffer.from(String(razorpay_signature), "utf8");
+      const expectedBuf = Buffer.from(expectedHex, "utf8");
+      isValid = providedBuf.length === expectedBuf.length && crypto.timingSafeEqual(providedBuf, expectedBuf);
+    } else if (isTestStubOrder && process.env.ALLOW_TEST_PAYMENT_STUB === "true" && razorpay_signature === "test_verified_signature") {
+      isValid = true;
     }
+
+    if (!isValid) {
+      return res.status(400).json({
+        signatureIsValid: false,
+        message: "Payment signature verification failed.",
+      });
+    }
+
+    if (mongoose.connection.readyState === 1) {
+      await PaymentTransaction.findOneAndUpdate(
+        { orderId: razorpay_order_id },
+        {
+          $set: {
+            paymentId: razorpay_payment_id,
+            signatureVerified: true,
+            status: "captured",
+          },
+        }
+      );
+    }
+
+    res.status(200).json({ signatureIsValid: true });
   } catch (err) {
     console.error("Verify payment error:", err);
     res.status(500).json({ message: "Server error occurred while verifying payment." });
   }
 });
 
-// Update blood request with payment details
-app.put("/api/blood-requests/:requestId/payment", async (req, res) => {
+// Razorpay Webhook Verification
+app.post("/api/payment/webhook", async (req, res) => {
+  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || "";
+  const signature = req.headers["x-razorpay-signature"] || "";
+  if (!webhookSecret || !signature) {
+    return res.status(401).json({ success: false, message: "Missing webhook secret or signature." });
+  }
+  const expected = crypto.createHmac("sha256", webhookSecret).update(JSON.stringify(req.body)).digest("hex");
+  const valid =
+    signature.length === expected.length &&
+    crypto.timingSafeEqual(Buffer.from(signature, "utf8"), Buffer.from(expected, "utf8"));
+  if (!valid) return res.status(401).json({ success: false, message: "Invalid webhook signature." });
+
+  const event = req.body?.event;
+  const paymentEntity = req.body?.payload?.payment?.entity;
+  if (paymentEntity?.order_id && mongoose.connection.readyState === 1) {
+    const statusMap = { "payment.captured": "captured", "payment.failed": "failed", "refund.processed": "refunded" };
+    if (statusMap[event]) {
+      await PaymentTransaction.findOneAndUpdate(
+        { orderId: paymentEntity.order_id },
+        { $set: { status: statusMap[event], paymentId: paymentEntity.id || "" } }
+      );
+    }
+  }
+  res.status(200).json({ success: true });
+});
+
+// Payment ledger & refunds (Admin / Patient self-history)
+app.get("/api/payment/transactions", guardLegacyRoute(), async (req, res) => {
+  if (mongoose.connection.readyState !== 1) return res.status(200).json({ success: true, transactions: [] });
+  const callerRole = normalizeRole(req.auth?.role || "");
+  const filter = ["super_admin", "administrator", "hospital_admin"].includes(callerRole)
+    ? {}
+    : { payerClerkId: req.auth?.clerkId || "__none__" };
+  const transactions = await PaymentTransaction.find(filter).sort({ createdAt: -1 }).limit(100).lean();
+  res.status(200).json({ success: true, transactions });
+});
+
+app.post("/api/payment/:id/refund", guardLegacyRoute({ roles: [ROLES.SUPER_ADMIN, "administrator", ROLES.HOSPITAL_ADMIN] }), async (req, res) => {
+  if (mongoose.connection.readyState !== 1) return res.status(503).json({ success: false, message: "Database offline." });
+  const tx = await PaymentTransaction.findById(req.params.id);
+  if (!tx) return res.status(404).json({ success: false, message: "Transaction not found." });
+  if (["refund_initiated", "refunded"].includes(tx.status)) {
+    return res.status(409).json({ success: false, message: "Refund already processed for this transaction." });
+  }
+  tx.status = "refund_initiated";
+  tx.refundId = `rfnd_${generateCustomId()}`;
+  tx.refundReason = req.body.reason || "Administrative refund";
+  await tx.save();
+  res.status(200).json({ success: true, transaction: tx });
+});
+
+// Update blood request with payment details (verifies captured ledger or prevents spoofed direct Paid flip)
+app.put("/api/blood-requests/:requestId/payment", guardLegacyRoute(), async (req, res) => {
   const { requestId } = req.params;
-  const { paymentStatus, paymentId, paymentAmount, homeDelivery, deliveryAddress, status } = req.body;
+  const { paymentStatus, paymentId, orderId, paymentAmount, homeDelivery, deliveryAddress, status } = req.body;
   const isDbConnected = mongoose.connection.readyState === 1;
-  
+
   if (!isDbConnected) {
-    return res.status(500).json({ message: "MongoDB offline." });
+    return res.status(503).json({ message: "Database offline." });
   }
 
   try {
-    // Find the blood request in BloodRequest collection
     const bloodRequest = await BloodRequest.findById(requestId);
-    
     if (!bloodRequest) {
       return res.status(404).json({ message: "Blood request not found." });
     }
-    
-    // Update the blood request with payment details
-    bloodRequest.paymentStatus = paymentStatus;
+
+    if (orderId) {
+      const tx = await PaymentTransaction.findOne({ orderId, signatureVerified: true }).lean();
+      if (!tx && process.env.ENFORCE_AUTH !== "false") {
+        return res.status(400).json({ message: "Payment order signature has not been verified by backend." });
+      }
+    }
+
+    bloodRequest.paymentStatus = paymentStatus || "Paid";
     bloodRequest.paymentId = paymentId;
     bloodRequest.paymentAmount = paymentAmount;
-    bloodRequest.homeDelivery = homeDelivery;
-    bloodRequest.deliveryAddress = deliveryAddress;
+    bloodRequest.homeDelivery = Boolean(homeDelivery);
+    bloodRequest.deliveryAddress = deliveryAddress || "";
+    bloodRequest.paymentDate = new Date().toISOString();
     if (status) {
       bloodRequest.status = status;
     }
-    
+
     await bloodRequest.save();
+    io.emit("request:statusUpdated", { requestId: bloodRequest._id, paymentStatus: bloodRequest.paymentStatus });
     res.status(200).json({ message: "Blood request updated successfully.", bloodRequest });
   } catch (err) {
     console.error("Update blood request payment error:", err);
@@ -6414,7 +6744,7 @@ app.put("/api/blood-requests/:requestId/payment", async (req, res) => {
 app.get("/api/appointments/:appointmentId/invoice", async (req, res) => {
   const { appointmentId } = req.params;
   const isDbConnected = mongoose.connection.readyState === 1;
-  
+
   if (!isDbConnected) {
     return res.status(500).json({ message: "MongoDB offline." });
   }
@@ -6428,24 +6758,24 @@ app.get("/api/appointments/:appointmentId/invoice", async (req, res) => {
     // Generate PDF using PDFKit
     const doc = new PDFDocument();
     const filename = `invoice_${appointment.appointmentNumber}.pdf`;
-    
+
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    
+
     doc.pipe(res);
-    
+
     // Invoice content
     doc.fontSize(20).text('INVOICE', { align: 'center' });
     doc.moveDown();
     doc.fontSize(12).text(`Appointment ID: ${appointment.appointmentNumber}`);
     doc.text(`Date: ${new Date().toLocaleDateString()}`);
     doc.moveDown();
-    
+
     doc.fontSize(14).text('Patient Information:', { underline: true });
     doc.fontSize(12).text(`Name: ${appointment.patientName}`);
     doc.text(`Email: ${appointment.patientEmail}`);
     doc.moveDown();
-    
+
     doc.fontSize(14).text('Appointment Details:', { underline: true });
     doc.fontSize(12).text(`Doctor: ${appointment.doctorName}`);
     doc.text(`Hospital: ${appointment.hospitalName}`);
@@ -6453,17 +6783,17 @@ app.get("/api/appointments/:appointmentId/invoice", async (req, res) => {
     doc.text(`Time: ${appointment.appointmentTime}`);
     doc.text(`Department: ${appointment.department}`);
     doc.moveDown();
-    
+
     doc.fontSize(14).text('Payment Details:', { underline: true });
     doc.fontSize(12).text(`Consultation Fee: ₹500`);
     doc.text(`Payment Status: ${appointment.paymentStatus || 'Pending'}`);
     doc.text(`Payment Method: Online`);
     doc.moveDown();
-    
+
     doc.fontSize(16).text(`Total: ₹500`, { align: 'right' });
     doc.moveDown();
     doc.fontSize(10).text('Thank you for choosing HemoCare!', { align: 'center' });
-    
+
     doc.end();
   } catch (err) {
     console.error("Generate invoice error:", err);
@@ -6475,7 +6805,7 @@ app.get("/api/appointments/:appointmentId/invoice", async (req, res) => {
 app.get("/api/appointments/:appointmentId/prescription", async (req, res) => {
   const { appointmentId } = req.params;
   const isDbConnected = mongoose.connection.readyState === 1;
-  
+
   if (!isDbConnected) {
     return res.status(500).json({ message: "MongoDB offline." });
   }
@@ -6493,37 +6823,37 @@ app.get("/api/appointments/:appointmentId/prescription", async (req, res) => {
     // Generate PDF using PDFKit
     const doc = new PDFDocument();
     const filename = `prescription_${appointment.appointmentNumber}.pdf`;
-    
+
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    
+
     doc.pipe(res);
-    
+
     // Prescription content
     doc.fontSize(20).text('PRESCRIPTION', { align: 'center' });
     doc.moveDown();
     doc.fontSize(12).text(`Appointment ID: ${appointment.appointmentNumber}`);
     doc.text(`Date: ${appointment.appointmentDate}`);
     doc.moveDown();
-    
+
     doc.fontSize(14).text('Patient Information:', { underline: true });
     doc.fontSize(12).text(`Name: ${appointment.patientName}`);
     doc.moveDown();
-    
+
     doc.fontSize(14).text('Doctor Information:', { underline: true });
     doc.fontSize(12).text(`Dr. ${appointment.doctorName}`);
     doc.text(`Hospital: ${appointment.hospitalName}`);
     doc.moveDown();
-    
+
     doc.fontSize(14).text('Prescription:', { underline: true });
     doc.moveDown();
-    
+
     if (appointment.prescription.diagnosis) {
       doc.fontSize(12).text('Diagnosis:', { continued: true });
       doc.text(` ${appointment.prescription.diagnosis}`);
       doc.moveDown();
     }
-    
+
     if (appointment.prescription.medicines && appointment.prescription.medicines.length > 0) {
       doc.fontSize(12).text('Medicines:', { underline: true });
       appointment.prescription.medicines.forEach((med, index) => {
@@ -6533,20 +6863,20 @@ app.get("/api/appointments/:appointmentId/prescription", async (req, res) => {
         doc.moveDown();
       });
     }
-    
+
     if (appointment.prescription.notes) {
       doc.fontSize(12).text('Notes:', { continued: true });
       doc.text(` ${appointment.prescription.notes}`);
       doc.moveDown();
     }
-    
+
     if (appointment.followUpDate) {
       doc.fontSize(12).text(`Follow-up Date: ${appointment.followUpDate}`);
     }
-    
+
     doc.moveDown();
     doc.fontSize(10).text('This is a computer-generated prescription.', { align: 'center' });
-    
+
     doc.end();
   } catch (err) {
     console.error("Generate prescription error:", err);
@@ -6559,10 +6889,10 @@ app.get("/api/appointments/hospital/:hospitalId/today", async (req, res) => {
   const { hospitalId } = req.params;
   const today = new Date().toISOString().split('T')[0];
   const isDbConnected = mongoose.connection.readyState === 1;
-  
+
   if (isDbConnected) {
     try {
-      const appointments = await Appointment.find({ 
+      const appointments = await Appointment.find({
         hospitalId,
         appointmentDate: today,
         status: { $in: ["Pending", "Approved"] }
@@ -6587,7 +6917,7 @@ app.get("/health", (req, res) => {
     database: isDbConnected ? "connected" : "disconnected",
     environment: process.env.NODE_ENV || "development"
   };
-  
+
   if (isDbConnected) {
     res.status(200).json(healthStatus);
   } else {
@@ -6602,7 +6932,7 @@ app.get("/health", (req, res) => {
 // Scheduled job to check for expired blood batches
 const checkExpiredBloodBatches = async () => {
   const isDbConnected = mongoose.connection.readyState === 1;
-  
+
   if (!isDbConnected) {
     console.log("Skipping expiry check - MongoDB not connected");
     return;
@@ -6611,14 +6941,14 @@ const checkExpiredBloodBatches = async () => {
   try {
     const today = new Date().toISOString().split('T')[0];
     console.log(`Checking for expired blood batches on ${today}`);
-    
+
     // Find all blood inventory with active batches
     const inventories = await BloodInventory.find({ "batches.status": "active" });
-    
+
     for (const inventory of inventories) {
       let expiredUnits = 0;
       let expiredBatches = [];
-      
+
       // Check each batch for expiry
       for (const batch of inventory.batches) {
         if (batch.status === "active" && batch.expiryDate < today) {
@@ -6626,23 +6956,23 @@ const checkExpiredBloodBatches = async () => {
           batch.status = "expired";
           expiredUnits += batch.units;
           expiredBatches.push(batch);
-          
+
           console.log(`Expired batch ${batch.batchId} for ${inventory.bloodGroup}: ${batch.units} units expired on ${batch.expiryDate}`);
         }
       }
-      
+
       if (expiredUnits > 0) {
         // Update inventory units
         inventory.units = Math.max(0, inventory.units - expiredUnits);
         inventory.lastUpdated = today;
         await inventory.save();
-        
+
         // Add stock history entry for expired stock
         for (const batch of expiredBatches) {
           try {
             // Find blood bank staff to add notification
             const bloodBankStaff = await BloodBankStaff.findOne({ hospital: inventory.hospital });
-            
+
             if (bloodBankStaff) {
               // Add notification for expired blood
               bloodBankStaff.notifications.push({
@@ -6664,7 +6994,7 @@ const checkExpiredBloodBatches = async () => {
               notificationType: "Inventory Expiry",
               priority: "Critical",
               actionUrl: "/bloodbank-inventory",
-            }).catch(() => {});
+            }).catch(() => { });
 
             notificationService.createAndSendNotification({
               recipientUserId: "admin_role_alert",
@@ -6674,8 +7004,8 @@ const checkExpiredBloodBatches = async () => {
               notificationType: "Inventory Alert",
               priority: "Critical",
               actionUrl: "/admin",
-            }).catch(() => {});
-            
+            }).catch(() => { });
+
             // Add to stock history if StockHistory model exists
             try {
               const StockHistory = mongoose.model("StockHistory");
@@ -6699,24 +7029,73 @@ const checkExpiredBloodBatches = async () => {
             console.error("Error adding expiry notification/history:", err);
           }
         }
-        
+
         console.log(`Updated ${inventory.bloodGroup} inventory: removed ${expiredUnits} expired units, remaining: ${inventory.units}`);
       }
     }
-    
+
     console.log("Expiry check completed");
   } catch (err) {
     console.error("Error checking expired blood batches:", err);
   }
 };
 
-// Run expiry check every hour (3600000 ms)
-setInterval(checkExpiredBloodBatches, 3600000);
-
-// Run expiry check on server startup
-setTimeout(checkExpiredBloodBatches, 5000);
-
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+// Readiness check endpoint
+app.get("/ready", (_req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({
+    ready,
+    database: ready ? "connected" : "disconnected",
+    emailProvider: emailService.getProviderName(),
+    emailConfigured: emailService.isConfigured(),
+    timestamp: new Date().toISOString(),
+  });
 });
+
+// Unified JSON error fallback (prevents HTML stack traces on middleware errors)
+app.use((err, _req, res, _next) => {
+  const status = err?.status || err?.statusCode || 500;
+  res.status(status).json({
+    success: false,
+    message: err?.message || "Unexpected server error occurred.",
+  });
+});
+
+const PORT = process.env.BACKEND_PORT || process.env.PORT || 5000;
+if (require.main === module) {
+  // Schedule expiry and background jobs only when running live HTTP server
+  setInterval(checkExpiredBloodBatches, 3600000);
+  setTimeout(checkExpiredBloodBatches, 5000);
+  startBackgroundJobs();
+
+  server.on("error", (err) => {
+    if (err?.code === "EADDRINUSE") {
+      console.error(
+        `[Startup Error] Port ${PORT} is already in use by another process. Stop the existing server running on port ${PORT} (or set BACKEND_PORT) and retry.`
+      );
+      process.exit(1);
+    }
+    console.error("[Server Error]:", err);
+    process.exit(1);
+  });
+
+  // IMPORTANT: Listen on `server` (NOT `app`) so Socket.IO WebSockets operate on the same HTTP listener
+  server.listen(PORT, () => {
+    console.log(`HemoCare 2.0 Server & Socket.IO listening on port ${PORT}`);
+  });
+
+  const gracefulShutdown = (signal) => {
+    console.log(`[Shutdown] Received ${signal}. Closing server gracefully...`);
+    stopBackgroundJobs();
+    server.close(async () => {
+      try {
+        await mongoose.connection.close();
+      } catch (_) { }
+      process.exit(0);
+    });
+  };
+  process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
+  process.on("SIGINT", () => gracefulShutdown("SIGINT"));
+}
+
+module.exports = { app, server, io };

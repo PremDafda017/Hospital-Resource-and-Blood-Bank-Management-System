@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { useUser } from '@clerk/clerk-react';
 import { io } from 'socket.io-client';
-import { API_BASE_URL, apiFetch } from '../utils/apiConfig';
+import { API_BASE_URL, apiFetch, getAuthToken } from '../utils/apiConfig';
 import RequestMessageModal from '../components/RequestMessageModal';
 
 const NotificationContext = createContext();
@@ -14,6 +14,8 @@ export const useNotification = () => {
   return context;
 };
 
+export const useNotifications = useNotification;
+
 export const NotificationProvider = ({ children }) => {
   const { user } = useUser();
   const [toasts, setToasts] = useState([]);
@@ -22,6 +24,10 @@ export const NotificationProvider = ({ children }) => {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [activeConversation, setActiveConversation] = useState(null);
   const [isRinging, setIsRinging] = useState(false);
+  const [connectionStatus, setConnectionStatus] = useState(
+    typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "reconnecting"
+  );
+  const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
   const [soundEnabled, setSoundEnabled] = useState(() => {
     try {
       return localStorage.getItem('hemocare_sound_enabled') !== 'false';
@@ -260,6 +266,16 @@ export const NotificationProvider = ({ children }) => {
     // 1. Show onscreen toast popup
     setToasts(prev => [newToast, ...prev]);
 
+    // Optional browser desktop push notification if user explicitly granted permission
+    if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted" && document.hidden) {
+      try {
+        new Notification(newToast.title, {
+          body: newToast.message,
+          tag: newToast.requestId || String(newToast.id),
+        });
+      } catch (_) {}
+    }
+
     // 2. Play sound only if allowed and enabled
     if (newToast.playSound) {
       playNotificationSound(newToast.priority);
@@ -377,6 +393,7 @@ export const NotificationProvider = ({ children }) => {
         const count = typeof data.unreadCount === "number" ? data.unreadCount : cleanList.filter(n => !n.isRead && !n.read).length;
         setNotifications(cleanList);
         setUnreadCount(count);
+        setLastUpdatedAt(new Date().toISOString());
       }
     } catch (err) {
       console.warn("Could not fetch notifications from server:", err.message);
@@ -429,14 +446,30 @@ export const NotificationProvider = ({ children }) => {
     fetchNotifications();
 
     let socket;
+    const handleOnline = () => {
+      setConnectionStatus("reconnecting");
+      fetchNotifications();
+    };
+    const handleOffline = () => setConnectionStatus("offline");
+    if (typeof window !== "undefined") {
+      window.addEventListener("online", handleOnline);
+      window.addEventListener("offline", handleOffline);
+    }
+
     try {
       socket = io(API_BASE_URL, {
         transports: ["websocket", "polling"],
-        reconnectionAttempts: 10,
+        reconnectionAttempts: 15,
         reconnectionDelay: 1500,
+        auth: async (cb) => {
+          const token = await getAuthToken();
+          cb(token ? { token } : {});
+        },
       });
 
       const joinAllRooms = () => {
+        setConnectionStatus("connected");
+        setLastUpdatedAt(new Date().toISOString());
         // Join all possible IDs for this user
         const idsToJoin = new Set([userId]);
         if (userEmail) idsToJoin.add(userEmail);
@@ -478,7 +511,16 @@ export const NotificationProvider = ({ children }) => {
       };
 
       socket.on("connect", joinAllRooms);
-      socket.on("reconnect", joinAllRooms);
+      socket.on("reconnect", () => {
+        joinAllRooms();
+        fetchNotifications();
+      });
+      socket.on("disconnect", () => {
+        setConnectionStatus(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "reconnecting");
+      });
+      socket.on("connect_error", () => {
+        setConnectionStatus(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "reconnecting");
+      });
 
       // Listen for direct personal notifications
       socket.on("notification", (incomingNotif) => {
@@ -577,6 +619,10 @@ export const NotificationProvider = ({ children }) => {
 
     return () => {
       clearInterval(interval);
+      if (typeof window !== "undefined") {
+        window.removeEventListener("online", handleOnline);
+        window.removeEventListener("offline", handleOffline);
+      }
       if (socket) {
         socket.disconnect();
       }
@@ -592,6 +638,13 @@ export const NotificationProvider = ({ children }) => {
     setActiveConversation(null);
   }, []);
 
+  const subscribeDataRefresh = useCallback((listener) => {
+    if (typeof window === "undefined" || typeof listener !== "function") return () => {};
+    const handler = (e) => listener(e.detail || {});
+    window.addEventListener("hemocare:refresh-data", handler);
+    return () => window.removeEventListener("hemocare:refresh-data", handler);
+  }, []);
+
   const value = {
     toasts,
     notifications,
@@ -599,6 +652,8 @@ export const NotificationProvider = ({ children }) => {
     refreshTrigger,
     isRinging,
     soundEnabled,
+    connectionStatus,
+    lastUpdatedAt,
     toggleSound,
     showNotification,
     playNotificationSound,
@@ -609,6 +664,7 @@ export const NotificationProvider = ({ children }) => {
     markAllAsRead,
     openConversation,
     closeConversation,
+    subscribeDataRefresh,
   };
 
   return (

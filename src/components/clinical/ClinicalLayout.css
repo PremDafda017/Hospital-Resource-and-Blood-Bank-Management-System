@@ -561,6 +561,12 @@
   }
 }
 
+@media (max-width: 640px) {
+  .cl-hide-sm {
+    display: none;
+  }
+}
+
 @media (max-width: 560px) {
   .cl-stat-grid {
     grid-template-columns: 1fr;

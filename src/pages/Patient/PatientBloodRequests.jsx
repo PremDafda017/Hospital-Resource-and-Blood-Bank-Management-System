@@ -476,7 +476,7 @@ function PatientBloodRequests() {
         requestId: updatedRequest._id
       };
 
-      const response = await fetch(`https://hospital-resource-and-blood-bank.onrender.com/api/patient/${user.id}/reports`, {
+      const response = await apiFetch(`/api/patient/${user.id}/reports`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

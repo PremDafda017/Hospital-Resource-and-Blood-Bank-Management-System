@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useUser } from "@clerk/clerk-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { apiFetch } from "../../utils/apiConfig";
 import {
   FaUsers,
   FaUserCheck,
@@ -54,17 +55,13 @@ const DonorManagement = () => {
 
   const loadData = async () => {
     try {
-      // Load pending applications
-      const pendingResponse = await fetch("https://hospital-resource-and-blood-bank.onrender.com/api/donor/applications/pending");
+      const pendingResponse = await apiFetch("/api/donor/applications/pending");
       if (pendingResponse.ok) {
         const pendingData = await pendingResponse.json();
-        setPendingApplications(pendingData);
+        const normalized = Array.isArray(pendingData) ? pendingData : [];
+        setPendingApplications(normalized);
+        setAllApplications(normalized);
       }
-
-      // Load all applications (for filtering)
-      // This would need a new endpoint, for now using pending
-      setAllApplications(pendingApplications);
-
       setLoading(false);
     } catch (error) {
       console.error("Error loading data:", error);
@@ -74,7 +71,7 @@ const DonorManagement = () => {
 
   const handleApprove = async (application) => {
     try {
-      const response = await fetch(`https://hospital-resource-and-blood-bank.onrender.com/api/donor/application/${application._id}/verify`, {
+      const response = await apiFetch(`/api/donor/application/${application._id}/verify`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -104,7 +101,7 @@ const DonorManagement = () => {
     }
 
     try {
-      const response = await fetch(`https://hospital-resource-and-blood-bank.onrender.com/api/donor/application/${application._id}/verify`, {
+      const response = await apiFetch(`/api/donor/application/${application._id}/verify`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -155,14 +152,14 @@ const DonorManagement = () => {
   };
 
   const filteredApplications = allApplications.filter((app) => {
-    const matchesSearch = 
+    const matchesSearch =
       app.personalInfo?.firstName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       app.personalInfo?.lastName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       app.personalInfo?.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       app.medicalInfo?.bloodGroup?.toLowerCase().includes(searchTerm.toLowerCase());
-    
+
     const matchesFilter = filterStatus === "all" || app.status === filterStatus;
-    
+
     return matchesSearch && matchesFilter;
   });
 
@@ -474,7 +471,7 @@ const DonorManagement = () => {
                   }}>
                     {application.personalInfo?.firstName?.[0] || "D"}
                   </div>
-                  
+
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 700, color: NAVY2, fontSize: "1rem", marginBottom: 4 }}>
                       {application.personalInfo?.firstName} {application.personalInfo?.lastName}

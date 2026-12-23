@@ -114,11 +114,12 @@ export default function HomePage() {
   const [userProfile, setUserProfile] = useState(null);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
 
-  // Live backend public inventory & campaigns state
+  // Live backend public inventory, campaigns & dynamic CMS state
   const [liveInventory, setLiveInventory] = useState([]);
   const [inventoryLoading, setInventoryLoading] = useState(true);
   const [inventoryUnavailable, setInventoryUnavailable] = useState(false);
   const [liveCampaigns, setLiveCampaigns] = useState([]);
+  const [cmsContent, setCmsContent] = useState(null);
 
   // Directory search state
   const [userLocation, setUserLocation] = useState(null);
@@ -216,6 +217,16 @@ export default function HomePage() {
         }
       } catch (_) {
         // Campaigns optional on public view
+      }
+
+      try {
+        const cmsRes = await apiFetch("/api/cms/public");
+        if (!cancelled && cmsRes && cmsRes.ok) {
+          const cmsData = await cmsRes.json();
+          if (cmsData?.content) setCmsContent(cmsData.content);
+        }
+      } catch (_) {
+        // Fallback to static copy when offline
       }
     };
     loadPublicData();
@@ -382,6 +393,7 @@ export default function HomePage() {
 
   const navLinks = [
     { id: "home", label: "Home" },
+    { id: "about", label: "About" },
     { id: "services", label: "Services" },
     { id: "blood-availability", label: "Blood Availability" },
     { id: "blood-search", label: "Blood Banks" },
@@ -394,44 +406,36 @@ export default function HomePage() {
       icon: <FaDroplet />,
       title: "Blood Availability Lookup",
       desc: "Check live blood group stock across connected inventory records or search the public directory.",
-      action: "View Availability",
       onClick: () => handleSmoothScroll(null, "blood-availability"),
     },
     {
       icon: <FaBuilding />,
       title: "Find Blood Banks",
       desc: "Locate listed blood banks and hospital blood centers by state, city, or proximity.",
-      action: "Search Directory",
       onClick: () => handleSmoothScroll(null, "blood-search"),
     },
     {
       icon: <FaHandHoldingMedical />,
       title: "Blood Donor Registration",
       desc: "Create a donor account, complete pre-screening, schedule donation appointments, and download certificates.",
-      action: "Register as Donor",
       onClick: () => (isSignedIn ? handleDashboardNavigation() : navigate("/register")),
-      teal: true,
     },
     {
       icon: <FaHeartPulse />,
       title: "Request Blood Units",
       desc: "Submit patient blood requests with hospital details, urgency level, and live status tracking.",
-      action: "Request Blood",
       onClick: () => handleProtectedAction("Sign in as a patient or hospital staff member to submit a blood request."),
     },
     {
       icon: <FaCalendarCheck />,
       title: "Book Appointments",
       desc: "Schedule hospital consultations or donor center visits through guided appointment workflows.",
-      action: "Book Appointment",
       onClick: () => handleProtectedAction("Sign in to book and manage healthcare appointments."),
-      teal: true,
     },
     {
       icon: <FaHospital />,
       title: "Hospital & Blood Bank Ops",
       desc: "Coordinate ward requisitions, batch stock updates, expiry monitoring, and donor verification.",
-      action: "Open Staff Portal",
       onClick: () => handleProtectedAction("Sign in with your hospital or blood bank staff credentials."),
     },
   ];
@@ -664,25 +668,54 @@ export default function HomePage() {
       </nav>
 
       <main id="main-content">
-        {/* ── Section B: Premium Healthcare Split Hero ── */}
+        {/* CMS Maintenance Banner or Public Announcements */}
+        {cmsContent?.maintenanceMode?.enabled && (
+          <div
+            role="status"
+            style={{
+              background: "#FFFBEB",
+              borderBottom: "1px solid #FDE68A",
+              color: "#92400E",
+              padding: "10px 20px",
+              textAlign: "center",
+              fontSize: "0.875rem",
+              fontWeight: 600,
+            }}
+          >
+            {cmsContent.maintenanceMode.message || "Scheduled clinical platform maintenance is active."}
+          </div>
+        )}
+        {Array.isArray(cmsContent?.announcements) &&
+          cmsContent.announcements.filter((a) => a.isActive !== false).slice(0, 2).map((ann, i) => (
+            <div
+              key={ann.id || i}
+              role="note"
+              style={{
+                background: ann.severity === "emergency" ? "#FFF1F2" : ann.severity === "warning" ? "#FFFBEB" : "#EFF6FF",
+                borderBottom: `1px solid ${ann.severity === "emergency" ? "#FECDD3" : ann.severity === "warning" ? "#FDE68A" : "#BFDBFE"}`,
+                color: ann.severity === "emergency" ? "#991B1B" : ann.severity === "warning" ? "#92400E" : "#1E40AF",
+                padding: "9px 20px",
+                textAlign: "center",
+                fontSize: "0.84rem",
+                fontWeight: 500,
+              }}
+            >
+              <strong>{ann.title}:</strong> {ann.message}
+            </div>
+          ))}
+
+        {/* ── Section B: Healthcare overview ── */}
         <header id="home" className="hc-hero">
-          <div className="hc-container hc-hero-grid">
-            <div>
-              <div className="hc-eyebrow">
-                <FaHeartPulse aria-hidden="true" />
-                <span>Hospital Resource &amp; Blood Bank Management System</span>
-              </div>
-
+          <div className="hc-container">
+            <div className="hc-intro">
               <h1 className="hc-hero-title">
-                Connecting Healthcare. <span>Saving Lives.</span>
+                {cmsContent?.hero?.headline || "Connecting healthcare. Saving lives."}
               </h1>
-
-              <p className="hc-hero-desc">
-                A unified healthcare management platform connecting hospitals, blood banks, donors, and
-                patients through transparent blood inventory visibility, appointment scheduling, and
-                streamlined blood request workflows.
-              </p>
-
+              <div className="hc-summary">
+                <strong>{cmsContent?.hero?.badgeText || "HemoCare"}</strong>
+                <p>{cmsContent?.hero?.subheadline ||
+                  "Find nearby blood banks, check blood availability and connect with hospitals when you need care."}</p>
+              </div>
               <div className="hc-hero-cta">
                 <button
                   type="button"
@@ -690,7 +723,7 @@ export default function HomePage() {
                   onClick={() => handleSmoothScroll(null, "blood-availability")}
                 >
                   <FaMagnifyingGlass aria-hidden="true" />
-                  <span>Find Blood Availability</span>
+                  <span>{cmsContent?.hero?.primaryCtaText || "Find Blood Availability"}</span>
                 </button>
                 <button
                   type="button"
@@ -698,112 +731,53 @@ export default function HomePage() {
                   onClick={() => (isSignedIn ? handleDashboardNavigation() : navigate("/register"))}
                 >
                   <FaHandHoldingMedical aria-hidden="true" />
-                  <span>Become a Blood Donor</span>
+                  <span>{cmsContent?.hero?.secondaryCtaText || "Become a Blood Donor"}</span>
                 </button>
               </div>
 
-              <div className="hc-hero-trust-row">
-                <span className="hc-hero-trust-item">
-                  <FaShieldHalved color="#1769AA" aria-hidden="true" />
-                  <span>Role-Based Access Control</span>
-                </span>
-                <span className="hc-hero-trust-item">
-                  <FaCircleCheck color="#16803D" aria-hidden="true" />
-                  <span>Email OTP Verification</span>
-                </span>
-                <span className="hc-hero-trust-item">
-                  <FaClock color="#16A6A1" aria-hidden="true" />
-                  <span>Live Request Status Tracking</span>
-                </span>
-              </div>
+              <a className="hc-tour" href="#how-it-works" onClick={(e) => handleSmoothScroll(e, "how-it-works")}>
+                <FaArrowRight aria-hidden="true" /> See how we work
+              </a>
+            </div>
+            <button type="button" className="hc-directory" onClick={() => handleSmoothScroll(null, "blood-search")}>
+              <FaCircleCheck aria-hidden="true" />
+              {inventoryLoading || inventoryUnavailable ? "Blood bank directory" : totalLiveUnits.toLocaleString() + " live units tracked"}
+              <FaArrowRight aria-hidden="true" />
+            </button>
+            <div className="hc-numbers">
+              <div><strong>{BLOOD_BANK_DIRECTORY.length}</strong>Listed blood banks</div>
+              <div><strong>{states.length}</strong>States &amp; UTs</div>
+              <div><strong>{new Set(BLOOD_BANK_DIRECTORY.map(b => b.city)).size}</strong>Cities covered</div>
+              <div><strong>{ALL_BLOOD_GROUPS.length}</strong>Blood groups</div>
             </div>
 
-            <div className="hc-hero-media">
-              <div className="hc-hero-image-card">
-                <img
-                  src="/images/hero_doctor.png"
-                  alt="Healthcare clinician coordinating hospital and blood bank operations"
-                  className="hc-hero-img"
-                />
-                <div className="hc-hero-status-bar">
-                  <div>
-                    <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#102A43" }}>
-                      Public Blood Bank Directory &amp; Live Stock
-                    </div>
-                    <div style={{ fontSize: "0.78rem", color: "#64748B", marginTop: 2 }}>
-                      {inventoryLoading
-                        ? "Checking live inventory service..."
-                        : !inventoryUnavailable
-                        ? `${totalLiveUnits.toLocaleString()} live units tracked across 8 blood groups`
-                        : `${BLOOD_BANK_DIRECTORY.length} listed facilities across ${states.length} states & UTs`}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="hc-btn hc-btn-sm hc-btn-primary"
-                    onClick={() => handleSmoothScroll(null, "blood-search")}
-                  >
-                    <span>Search Directory</span>
-                    <FaArrowRight size={12} aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            </div>
           </div>
         </header>
 
-        {/* ── Section C: Quick Healthcare Services ── */}
-        <section id="services" className="hc-section hc-section-white">
-          <div className="hc-container">
-            <div className="hc-section-head">
-              <div className="hc-section-kicker">Core Healthcare Services</div>
-              <h2 className="hc-section-title">Everything needed to coordinate blood &amp; patient care</h2>
-              <p className="hc-section-subtitle">
-                Access dedicated tools for patients, blood donors, hospital teams, and blood bank staff
-                from one structured platform.
-              </p>
+        <div className="hc-overview">
+          <section className="hc-container hc-about" id="about">
+            <div>
+              <span className="hc-label">About us</span>
+              <h2>{cmsContent?.aboutUs?.title || "Connecting donors, patients and hospital teams"}</h2>
+              <p>{cmsContent?.aboutUs?.summary || "HemoCare brings blood banks and hospitals together in one place. Patients can request blood and follow their requests, while donors can book a visit and track their donations."}</p>
             </div>
+            <img src="/images/campaign_drive.jpg" alt="Donors and healthcare staff at a blood donation drive" />
+          </section>
 
+          <section id="services" className="hc-container hc-services">
+            <span className="hc-label">Our services</span>
+            <h2>For your health</h2>
             <div className="hc-grid-3">
               {services.map((svc) => (
-                <article key={svc.title} className="hc-card is-interactive" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 16 }}>
-                  <div>
-                    <div className={`hc-icon-box ${svc.teal ? "is-teal" : ""}`} aria-hidden="true">
-                      {svc.icon}
-                    </div>
-                    <h3 style={{ fontSize: "1.05rem", fontWeight: 700, color: "#102A43", marginBottom: 8 }}>
-                      {svc.title}
-                    </h3>
-                    <p style={{ fontSize: "0.89rem", lineHeight: 1.6, color: "#64748B" }}>
-                      {svc.desc}
-                    </p>
-                  </div>
-                  <div>
-                    <button
-                      type="button"
-                      onClick={svc.onClick}
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6,
-                        background: "none",
-                        border: "none",
-                        padding: 0,
-                        color: "#1769AA",
-                        fontWeight: 600,
-                        fontSize: "0.875rem",
-                        cursor: "pointer",
-                      }}
-                    >
-                      <span>{svc.action}</span>
-                      <FaArrowRight size={12} aria-hidden="true" />
-                    </button>
-                  </div>
-                </article>
+                <button type="button" key={svc.title} className="hc-service" onClick={svc.onClick} title={svc.desc}>
+                  <span aria-hidden="true">{svc.icon}</span>
+                  {svc.title}
+                  <FaArrowRight aria-hidden="true" />
+                </button>
               ))}
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
 
         {/* ── Section D: Blood Availability Overview (All 8 Blood Groups) ── */}
         <section id="blood-availability" className="hc-section hc-section-tint">
@@ -1344,7 +1318,10 @@ export default function HomePage() {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {FAQ_ITEMS.map((item, idx) => {
+              {(cmsContent?.faqs?.length
+                ? cmsContent.faqs.map((f) => ({ q: f.question, a: f.answer }))
+                : FAQ_ITEMS
+              ).map((item, idx) => {
                 const isOpen = openFaqIdx === idx;
                 return (
                   <div key={item.q} className="hc-faq-item">
@@ -1511,3 +1488,4 @@ export default function HomePage() {
     </div>
   );
 }
+

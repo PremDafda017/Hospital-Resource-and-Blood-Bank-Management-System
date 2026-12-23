@@ -51,7 +51,7 @@ const notificationSchema = new mongoose.Schema(
     // Email Outbox Tracking
     emailStatus: {
       type: String,
-      enum: ["pending", "sent", "failed", "disabled", "skipped"],
+      enum: ["pending", "queued", "provider_accepted", "sent", "delivered", "bounced", "failed", "disabled", "skipped"],
       default: "pending",
     },
     emailSentAt: { type: Date, default: null },

@@ -125,9 +125,6 @@ body {
     margin-left: 0 !important;
     padding: 20px 16px 48px !important;
   }
-  .admin-search-wrapper {
-    display: none !important;
-  }
 }
 
 /* ── Reduced motion ────────────────────────────────────────────────────────── */

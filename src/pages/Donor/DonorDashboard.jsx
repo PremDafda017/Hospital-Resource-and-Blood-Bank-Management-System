@@ -87,7 +87,7 @@ function DonorDashboard() {
   }, [location.state]);
 
   const handleDonorNav = (item) => {
-    if (item.key === "profile") {
+    if (item.path !== "/donor-dashboard") {
       navigate(item.path);
     } else {
       setActiveView(item.key);

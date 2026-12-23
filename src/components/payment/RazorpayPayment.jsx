@@ -1,19 +1,19 @@
 import React, { useEffect, useState } from "react";
-import { FaCreditCard, FaSpinner, FaCircleCheck, FaCircleXmark } from "react-icons/fa6";
+import { FaCreditCard, FaSpinner, FaCircleXmark } from "react-icons/fa6";
+import { apiFetch } from "../../utils/apiConfig";
 
 const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
 const RED = "#1769AA";
-const NAVY = "#102A43";
 const SLATE = "#64748B";
-const BORDER = "#E2E8F0";
 const WHITE = "#FFFFFF";
 
 function RazorpayPayment({
   amount,
   currency = "INR",
   name = "HemoCare",
-  description = "Payment",
-  orderId,
+  description = "Healthcare Service Payment",
+  relatedEntityType = "BloodRequest",
+  relatedEntityId = "",
   prefill = {},
   onSuccess,
   onFailure,
@@ -24,13 +24,11 @@ function RazorpayPayment({
   const [error, setError] = useState("");
 
   useEffect(() => {
-    // Load Razorpay script
     const loadScript = () => {
       if (document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]')) {
         setScriptLoaded(true);
         return;
       }
-
       const script = document.createElement("script");
       script.src = "https://checkout.razorpay.com/v1/checkout.js";
       script.async = true;
@@ -38,58 +36,85 @@ function RazorpayPayment({
       script.onerror = () => setError("Failed to load payment gateway");
       document.body.appendChild(script);
     };
-
     loadScript();
   }, []);
 
-  const handlePayment = async () => {
-    if (!scriptLoaded) {
-      setError("Payment gateway is loading. Please wait...");
-      return;
+  const verifyWithBackend = async (payload) => {
+    const verifyRes = await apiFetch("/api/payment/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const verifyData = await verifyRes.json().catch(() => ({}));
+    if (!verifyRes.ok || !verifyData.signatureIsValid) {
+      throw new Error(verifyData.message || "Cryptographic payment verification failed.");
     }
+    return payload;
+  };
 
+  const handlePayment = async () => {
     setLoading(true);
     setError("");
 
     try {
-      // Check if we have a valid Razorpay key
-      const razorpayKey = process.env.REACT_APP_RAZORPAY_KEY_ID;
-      
-      if (!razorpayKey || razorpayKey === "rzp_test_demo_key" || razorpayKey.includes("YOUR_KEY")) {
-        // Mock payment for testing without valid Razorpay key
-        console.log("Using mock payment for testing");
-        setTimeout(() => {
-          setLoading(false);
-          if (onSuccess) {
-            onSuccess({
-              razorpay_payment_id: "pay_demo_" + Date.now(),
-              razorpay_order_id: "order_demo_" + Date.now(),
-              razorpay_signature: "demo_signature",
-            });
-          }
-        }, 1500);
+      // Step 1: Always create authoritative order server-side
+      const orderRes = await apiFetch("/api/payment/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount,
+          currency,
+          relatedEntityType,
+          relatedEntityId,
+          receipt: `hc_${Date.now()}`,
+        }),
+      });
+      const order = await orderRes.json().catch(() => ({}));
+      if (!orderRes.ok || !order.id) {
+        throw new Error(order.message || "Unable to create server-side payment order.");
+      }
+
+      // Non-production server-authorized test stub verification path
+      if (order.provider === "test_stub") {
+        const verified = await verifyWithBackend({
+          razorpay_order_id: order.id,
+          razorpay_payment_id: `pay_test_${Date.now()}`,
+          razorpay_signature: "test_verified_signature",
+        });
+        setLoading(false);
+        if (onSuccess) onSuccess(verified);
         return;
       }
 
-      // Create order on backend first (in production)
-      // For now, we'll proceed with frontend-only payment
+      const razorpayKey = process.env.REACT_APP_RAZORPAY_KEY_ID || "";
+      if (!razorpayKey || razorpayKey.includes("YOUR_KEY") || razorpayKey === "rzp_test_demo_key") {
+        throw new Error("Payment checkout key is not configured for this environment.");
+      }
+
+      if (!scriptLoaded || typeof window.Razorpay !== "function") {
+        throw new Error("Payment gateway script is still loading. Please try again.");
+      }
+
       const options = {
         key: razorpayKey,
-        amount: amount * 100, // Amount in paisa
-        currency: currency,
-        name: name,
-        description: description,
-        // order_id: orderId, // Commented out for test mode - will show warning but allows demo payments
-        image: "https://your-logo-url.com/logo.png",
-        handler: function (response) {
-          // Payment successful
-          setLoading(false);
-          if (onSuccess) {
-            onSuccess({
+        amount: order.amount || amount * 100,
+        currency: order.currency || currency,
+        name,
+        description,
+        order_id: order.id,
+        handler: async (response) => {
+          try {
+            const verified = await verifyWithBackend({
+              razorpay_order_id: response.razorpay_order_id || order.id,
               razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_order_id: response.razorpay_order_id,
               razorpay_signature: response.razorpay_signature,
             });
+            setLoading(false);
+            if (onSuccess) onSuccess(verified);
+          } catch (verifyErr) {
+            setLoading(false);
+            setError(verifyErr.message);
+            if (onFailure) onFailure({ message: verifyErr.message });
           }
         },
         prefill: {
@@ -97,46 +122,28 @@ function RazorpayPayment({
           email: prefill.email || "",
           contact: prefill.contact || "",
         },
-        notes: {
-          address: prefill.address || "",
-        },
-        theme: {
-          color: RED,
-        },
+        notes: { address: prefill.address || "" },
+        theme: { color: RED },
         modal: {
-          ondismiss: function () {
+          ondismiss: () => {
             setLoading(false);
-            if (onFailure) {
-              onFailure({ message: "Payment cancelled by user" });
-            }
+            if (onFailure) onFailure({ message: "Payment cancelled by user" });
           },
         },
       };
 
       const rzp = new window.Razorpay(options);
-      rzp.on("payment.failed", function (response) {
+      rzp.on("payment.failed", (response) => {
         setLoading(false);
-        const errorMessage = response.error.description || "Payment failed";
+        const errorMessage = response.error?.description || "Payment failed";
         setError(errorMessage);
-        if (onFailure) {
-          onFailure({
-            code: response.error.code,
-            description: response.error.description,
-            source: response.error.source,
-            step: response.error.step,
-            reason: response.error.reason,
-          });
-        }
+        if (onFailure) onFailure({ message: errorMessage, ...response.error });
       });
-
       rzp.open();
     } catch (err) {
       setLoading(false);
-      setError("Failed to initiate payment. Please try again.");
-      console.error("Payment error:", err);
-      if (onFailure) {
-        onFailure({ message: "Failed to initiate payment" });
-      }
+      setError(err.message || "Failed to initiate payment.");
+      if (onFailure) onFailure({ message: err.message });
     }
   };
 
@@ -144,12 +151,13 @@ function RazorpayPayment({
     <div style={{ fontFamily: FONT }}>
       {error && (
         <div
+          role="alert"
           style={{
             padding: "12px 16px",
             borderRadius: "8px",
-            background: "#FEF2F2",
-            border: "1px solid #FECACA",
-            color: "#DC2626",
+            background: "#FFF1F2",
+            border: "1px solid #FECDD3",
+            color: "#991B1B",
             fontSize: "0.9rem",
             marginBottom: "16px",
             display: "flex",
@@ -158,13 +166,14 @@ function RazorpayPayment({
           }}
         >
           <FaCircleXmark />
-          {error}
+          <span>{error}</span>
         </div>
       )}
 
       <button
+        type="button"
         onClick={handlePayment}
-        disabled={disabled || loading || !scriptLoaded}
+        disabled={disabled || loading}
         style={{
           width: "100%",
           padding: "16px 24px",
@@ -186,12 +195,7 @@ function RazorpayPayment({
         {loading ? (
           <>
             <FaSpinner style={{ animation: "spin 1s linear infinite" }} />
-            Processing...
-          </>
-        ) : !scriptLoaded ? (
-          <>
-            <FaSpinner style={{ animation: "spin 1s linear infinite" }} />
-            Loading Payment...
+            Verifying Payment...
           </>
         ) : (
           <>

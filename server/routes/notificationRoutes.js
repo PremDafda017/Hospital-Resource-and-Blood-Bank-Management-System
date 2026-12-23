@@ -10,6 +10,7 @@ const Notification = require("../models/Notification");
 const NotificationPreference = require("../models/NotificationPreference");
 const notificationService = require("../services/notificationService");
 const emailService = require("../services/emailService");
+const { guardLegacyRoute } = require("../middleware/auth");
 
 let globalIo = null;
 function setSocketIo(io) {
@@ -94,8 +95,8 @@ async function resolveAllUserIds(userId, role = "") {
   return Array.from(idSet);
 }
 
-// Fallback generic notifications route
-router.get("/api/notifications", async (req, res) => {
+// Global notifications overview (Staff / Admin only)
+router.get("/api/notifications", guardLegacyRoute({ roles: ["super_admin", "administrator", "hospital_admin", "blood_bank_admin", "hospital_staff", "blood_bank_staff"] }), async (req, res) => {
   try {
     const isDbConnected = mongoose.connection.readyState === 1;
     if (!isDbConnected) {
@@ -111,7 +112,7 @@ router.get("/api/notifications", async (req, res) => {
 });
 
 // Get notifications for a user with comprehensive filtering & tabs
-router.get("/api/notifications/:userId", async (req, res) => {
+router.get("/api/notifications/:userId", guardLegacyRoute({ ownerParam: "userId" }), async (req, res) => {
   try {
     const { userId } = req.params;
     const { tab = "all", limit = 100, search = "", role = "" } = req.query;
@@ -483,8 +484,8 @@ router.put("/api/notification-preferences/:userId", async (req, res) => {
   }
 });
 
-// SMTP Email Connectivity & Diagnostic Test
-router.post("/api/notifications/test-email", async (req, res) => {
+// Administrator Diagnostic Test Email
+router.post("/api/notifications/test-email", guardLegacyRoute({ roles: ["super_admin", "administrator", "hospital_admin", "blood_bank_admin"] }), async (req, res) => {
   try {
     const { email } = req.body;
     if (!email) {

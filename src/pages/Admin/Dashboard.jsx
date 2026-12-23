@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   FaUsers,
   FaUserDoctor,
@@ -16,7 +16,6 @@ import {
   FaHospital,
   FaArrowTrendUp,
   FaArrowTrendDown,
-  FaMagnifyingGlass,
   FaBars,
   FaLocationDot,
   FaCircleCheck,
@@ -43,8 +42,10 @@ import {
   FaCheck,
   FaXmark,
   FaPrint,
-  FaEye
+  FaEye,
+  FaGlobe
 } from "react-icons/fa6";
+import AdminEnterpriseSuite from "./AdminEnterpriseSuite";
 import { useAuth, useUser } from "@clerk/clerk-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useNotification } from "../../contexts/NotificationContext";
@@ -285,6 +286,7 @@ const NAV_ITEMS = [
   { key: "reports", label: "Reports & Analytics", icon: <FaClipboardList /> },
   { key: "notifications", label: "Notifications", icon: <FaBell /> },
   { key: "audit-logs", label: "Audit Logs", icon: <FaShieldHalved /> },
+  { key: "website-cms", label: "CMS, Email & Orgs", icon: <FaGlobe /> },
   { key: "settings", label: "Settings", icon: <FaGear /> },
   { key: "system-monitoring", label: "System Monitoring", icon: <FaServer /> }
 ];
@@ -312,8 +314,6 @@ export default function SuperAdminDashboard() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Global search input
-  const [globalSearch, setGlobalSearch] = useState("");
-  const [searchFocused, setSearchFocused] = useState(false);
 
   // Real API State data
   const [dashboardData, setDashboardData] = useState(null);
@@ -791,34 +791,6 @@ export default function SuperAdminDashboard() {
     }
   };
 
-  // Computed Global Search Filter
-  const globalSearchResults = useMemo(() => {
-    if (!globalSearch.trim()) return [];
-    const q = globalSearch.toLowerCase();
-    const results = [];
-    usersList.forEach(u => {
-      if (u.fullName?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q)) {
-        results.push({ type: "User", title: u.fullName, subtitle: `${u.role} · ${u.email}`, tab: "users" });
-      }
-    });
-    patientsList.forEach(p => {
-      if (p.fullName?.toLowerCase().includes(q) || p.bloodGroup?.toLowerCase().includes(q)) {
-        results.push({ type: "Patient", title: p.fullName, subtitle: `${p.bloodGroup} · ${p.hospitalName}`, tab: "patients" });
-      }
-    });
-    doctorsList.forEach(d => {
-      if (d.name?.toLowerCase().includes(q) || d.specialization?.toLowerCase().includes(q)) {
-        results.push({ type: "Doctor", title: d.name, subtitle: `${d.specialization} · ${d.hospital}`, tab: "doctors" });
-      }
-    });
-    bloodRequestsList.forEach(r => {
-      if (r.patientName?.toLowerCase().includes(q) || r.bloodGroup?.toLowerCase().includes(q)) {
-        results.push({ type: "Blood Request", title: `${r.patientName} (${r.bloodGroup})`, subtitle: `${r.units}u · ${r.hospitalName}`, tab: "blood-requests" });
-      }
-    });
-    return results.slice(0, 8);
-  }, [globalSearch, usersList, patientsList, doctorsList, bloodRequestsList]);
-
   const displayName = user?.fullName || user?.firstName ? `${user.firstName} ${user.lastName || ""}` : "Super Administrator";
   const displayEmail = user?.primaryEmailAddress?.emailAddress || "admin@hemocare.org";
   const initials = user?.firstName ? `${user.firstName[0]}${user.lastName?.[0] || ""}` : "SA";
@@ -929,88 +901,6 @@ export default function SuperAdminDashboard() {
             {NAV_ITEMS.find(n => n.key === activeTab)?.label || "Dashboard"}
           </div>
         </div>
-      </div>
-
-      {/* Middle: Universal Search Bar */}
-      <div style={{ position: "relative", width: 340, maxWidth: "35vw" }} className="admin-search-wrapper">
-        <div style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          background: dark ? "#0F172A" : SMOKE_LIGHT,
-          border: `1px solid ${searchFocused ? RED : (dark ? BORDER_DARK : BORDER_LIGHT)}`,
-          borderRadius: 12,
-          padding: "8px 14px",
-          transition: "all 0.2s"
-        }}>
-          <FaMagnifyingGlass style={{ color: searchFocused ? RED : SLATE_L, fontSize: "0.85rem" }} />
-          <input
-            placeholder="Search across all modules, patients, doctors..."
-            value={globalSearch}
-            onChange={(e) => setGlobalSearch(e.target.value)}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={() => setTimeout(() => setSearchFocused(false), 250)}
-            style={{
-              border: "none",
-              background: "transparent",
-              fontFamily: FONT,
-              fontSize: "0.85rem",
-              color: dark ? WHITE : NAVY,
-              outline: "none",
-              width: "100%"
-            }}
-          />
-          {globalSearch && (
-            <FaCircleXmark
-              onClick={() => setGlobalSearch("")}
-              style={{ color: SLATE_L, cursor: "pointer", fontSize: "0.85rem" }}
-            />
-          )}
-        </div>
-
-        {/* Live Search Autocomplete Dropdown */}
-        {searchFocused && globalSearchResults.length > 0 && (
-          <div style={{
-            position: "absolute",
-            top: 46,
-            left: 0,
-            right: 0,
-            background: dark ? NAVY2 : WHITE,
-            border: `1px solid ${dark ? BORDER_DARK : BORDER_LIGHT}`,
-            borderRadius: 14,
-            boxShadow: "0 16px 40px rgba(0,0,0,0.15)",
-            zIndex: 350,
-            overflow: "hidden"
-          }}>
-            <div style={{ padding: "8px 14px", fontSize: "0.72rem", color: SLATE_L, fontWeight: 700, borderBottom: `1px solid ${dark ? BORDER_DARK : BORDER_LIGHT}` }}>
-              GLOBAL SEARCH MATCHES
-            </div>
-            {globalSearchResults.map((item, idx) => (
-              <div
-                key={idx}
-                onMouseDown={() => { switchTab(item.tab); setGlobalSearch(""); }}
-                style={{
-                  padding: "10px 14px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  cursor: "pointer",
-                  borderBottom: `1px solid ${dark ? "#334155" : "#F1F5F9"}`
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.background = dark ? "#0F172A" : SMOKE_LIGHT}
-                onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-              >
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: "0.86rem", color: dark ? WHITE : NAVY }}>{item.title}</div>
-                  <div style={{ fontSize: "0.74rem", color: SLATE_L }}>{item.subtitle}</div>
-                </div>
-                <span style={{ fontSize: "0.7rem", background: `${RED}18`, color: RED, fontWeight: 700, padding: "2px 8px", borderRadius: 10 }}>
-                  {item.type}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Right Controls: Refresh, Theme, Notifications, Profile */}
@@ -1175,11 +1065,11 @@ export default function SuperAdminDashboard() {
           className={`admin-sidebar${mobileMenuOpen ? " mobile-open" : ""}`}
           style={{
             width,
-            minHeight: "100vh",
             background: dark ? NAVY2 : WHITE,
             borderRight: `1px solid ${dark ? BORDER_DARK : BORDER_LIGHT}`,
             position: "fixed",
             top: 0,
+            bottom: 0,
             left: 0,
             zIndex: 200,
             display: "flex",
@@ -1196,6 +1086,7 @@ export default function SuperAdminDashboard() {
             alignItems: "center",
             gap: 12,
             height: 72,
+            flexShrink: 0,
             borderBottom: `1px solid ${dark ? BORDER_DARK : BORDER_LIGHT}`,
             justifyContent: sidebarCollapsed ? "center" : "flex-start"
           }}>
@@ -1227,13 +1118,13 @@ export default function SuperAdminDashboard() {
 
           {/* Section Label */}
           {!sidebarCollapsed && (
-            <div style={{ padding: "16px 20px 6px", color: SLATE_L, fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.08em" }}>
+            <div style={{ flexShrink: 0, padding: "16px 20px 6px", color: SLATE_L, fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.08em" }}>
               MANAGEMENT MODULES
             </div>
           )}
 
           {/* 15 Nav Items */}
-          <nav style={{ flex: 1, padding: sidebarCollapsed ? "8px 6px" : "8px 12px", overflowY: "auto" }}>
+          <nav aria-label="Management modules" style={{ flex: 1, minHeight: 0, padding: sidebarCollapsed ? "8px 6px" : "8px 12px", overflowY: "auto" }}>
             {NAV_ITEMS.map(({ key, label, icon }) => {
               const isActive = activeTab === key;
               return (
@@ -1277,7 +1168,7 @@ export default function SuperAdminDashboard() {
           </nav>
 
           {/* Bottom Profile & Sign Out Bar */}
-          <div style={{ padding: sidebarCollapsed ? "16px 6px" : "14px 14px", borderTop: `1px solid ${dark ? BORDER_DARK : BORDER_LIGHT}` }}>
+          <div style={{ flexShrink: 0, padding: sidebarCollapsed ? "16px 6px" : "14px 14px", borderTop: `1px solid ${dark ? BORDER_DARK : BORDER_LIGHT}` }}>
             {!sidebarCollapsed && (
               <div style={{ marginBottom: 10, padding: "8px 10px", background: dark ? "#0F172A" : SMOKE_LIGHT, borderRadius: 10, border: `1px solid ${dark ? BORDER_DARK : BORDER_LIGHT}` }}>
                 <div style={{ fontSize: "0.68rem", color: SLATE_L, fontWeight: 600 }}>SIGNED IN AS</div>
@@ -4668,6 +4559,7 @@ export default function SuperAdminDashboard() {
       case "reports": return renderReportsTab();
       case "notifications": return renderNotificationsTab();
       case "audit-logs": return renderAuditLogsTab();
+      case "website-cms": return <AdminEnterpriseSuite />;
       case "settings": return renderSettingsTab();
       case "system-monitoring": return renderSystemMonitoringTab();
       default: return renderDashboardTab();

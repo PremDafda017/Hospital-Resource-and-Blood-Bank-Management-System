@@ -1,0 +1,296 @@
+/* ==========================================================================
+   HEMOCARE 2.0 — SHARED ENTERPRISE CLINICAL MODULE STYLES
+   Shared across Hospital Operations, Resources, Blood Unit FEFO, Lab,
+   Emergency Command Center, Analytics, Support, and Verification views.
+   ========================================================================== */
+
+.cm-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cm-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #E5EAF0;
+  padding-bottom: 12px;
+}
+
+.cm-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid #E5EAF0;
+  background: #FFFFFF;
+  color: #475569;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.cm-tab:hover {
+  background: #F5F9FD;
+  color: #102A43;
+}
+
+.cm-tab.is-active {
+  background: #EFF6FF;
+  border-color: #BFDBFE;
+  color: #1769AA;
+}
+
+.cm-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #E2E8F0;
+  color: #334155;
+}
+
+.cm-tab.is-active .cm-tab-count {
+  background: #1769AA;
+  color: #FFFFFF;
+}
+
+.cm-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cm-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cm-input,
+.cm-select,
+.cm-textarea {
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #102A43;
+  font-size: 0.875rem;
+  font-family: inherit;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.cm-input:focus,
+.cm-select:focus,
+.cm-textarea:focus {
+  outline: none;
+  border-color: #1769AA;
+  box-shadow: 0 0 0 3px rgba(23, 105, 170, 0.14);
+}
+
+.cm-textarea {
+  min-height: 84px;
+  resize: vertical;
+  width: 100%;
+}
+
+.cm-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.cm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cm-field-full {
+  grid-column: 1 / -1;
+}
+
+.cm-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.cm-label-req {
+  color: #DC3545;
+  margin-left: 3px;
+}
+
+.cm-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.cm-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.cm-banner {
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cm-banner-success {
+  background: #ECFDF3;
+  border: 1px solid #BBF7D0;
+  color: #166534;
+}
+
+.cm-banner-error {
+  background: #FFF1F2;
+  border: 1px solid #FECDD3;
+  color: #991B1B;
+}
+
+.cm-banner-warning {
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  color: #92400E;
+}
+
+.cm-banner-info {
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  color: #1E40AF;
+}
+
+/* Modal Backdrop */
+.cm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  background: rgba(16, 42, 67, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.cm-modal {
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #FFFFFF;
+  border-radius: 16px;
+  border: 1px solid #E5EAF0;
+  box-shadow: 0 20px 44px rgba(16, 42, 67, 0.18);
+  display: flex;
+  flex-direction: column;
+}
+
+.cm-modal-head {
+  padding: 18px 22px;
+  border-bottom: 1px solid #E5EAF0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cm-modal-title {
+  margin: 0;
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #102A43;
+}
+
+.cm-modal-body {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cm-modal-foot {
+  padding: 14px 22px;
+  border-top: 1px solid #E5EAF0;
+  background: #F8FAFC;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-radius: 0 0 16px 16px;
+}
+
+.cm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: #F1F5F9;
+  color: #334155;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.cm-btn-sm {
+  min-height: 32px;
+  padding: 5px 11px;
+  font-size: 0.78rem;
+  border-radius: 8px;
+}
+
+.cm-close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid #E5EAF0;
+  background: #FFFFFF;
+  color: #475569;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.cm-close-btn:hover {
+  background: #F1F5F9;
+  color: #102A43;
+}
+
+@media (max-width: 900px) {
+  .cm-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cm-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .cm-grid-3,
+  .cm-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

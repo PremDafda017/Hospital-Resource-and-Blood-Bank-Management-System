@@ -1,7 +1,9 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
-import React, { Suspense, lazy } from "react";
+import React, { Suspense, lazy, useEffect } from "react";
 import { useAuth, useUser } from "@clerk/clerk-react";
 import { roleToDashboardPath } from "./utils/authUtils";
+import { setAuthTokenProvider } from "./utils/apiConfig";
+import { I18nProvider } from "./contexts/I18nContext";
 import { BloodBankProvider } from "./contexts/BloodBankContext";
 import { NotificationProvider } from "./contexts/NotificationContext";
 import NotificationPopup from "./components/NotificationPopup";
@@ -60,6 +62,17 @@ const BloodBankProfile = lazy(() => import("./pages/BloodBankStaff/BloodBankProf
 
 // Admin Pages (lazy-loaded)
 const AdminDashboard = lazy(() => import("./pages/Admin/Dashboard"));
+
+// HemoCare 2.0 Enterprise Modules (lazy-loaded)
+const MessagingHub = lazy(() => import("./pages/Messaging/MessagingHub"));
+const HospitalOperations = lazy(() => import("./pages/HospitalStaff/HospitalOperations"));
+const HospitalResources = lazy(() => import("./pages/HospitalStaff/HospitalResources"));
+const BloodUnitManager = lazy(() => import("./pages/BloodBankStaff/BloodUnitManager"));
+const LabManagement = lazy(() => import("./pages/Lab/LabManagement"));
+const EmergencyCommandCenter = lazy(() => import("./pages/Emergency/EmergencyCommandCenter"));
+const ClinicalAnalytics = lazy(() => import("./pages/Analytics/ClinicalAnalytics"));
+const SupportCenter = lazy(() => import("./pages/Support/SupportCenter"));
+const VerificationPortal = lazy(() => import("./pages/Public/VerificationPortal"));
 
 // Modern Clinical Global Loader
 const GlobalLoader = () => (
@@ -164,8 +177,17 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   if (allowedRoles && allowedRoles.length > 0) {
     const isAdmin = ["administrator", "super_admin", "superadmin", "admin"].includes(activeRole);
     if (!isAdmin) {
-      const isAllowed = allowedRoles.map((r) => r.toLowerCase().trim()).includes(activeRole);
-      if (!isAllowed) {
+      const normalizedSet = new Set(allowedRoles.map((r) => r.toLowerCase().trim()));
+      if (normalizedSet.has("hospital_staff")) {
+        ["hospital_admin", "doctor", "nurse", "receptionist"].forEach((r) => normalizedSet.add(r));
+      }
+      if (normalizedSet.has("blood_bank_staff")) {
+        normalizedSet.add("blood_bank_admin");
+      }
+      if (normalizedSet.has("donor")) {
+        normalizedSet.add("blood_donor");
+      }
+      if (!normalizedSet.has(activeRole)) {
         console.warn(`[HRBMS Auth] Access denied for role "${activeRole}" to route restricted to:`, allowedRoles);
         return <Navigate to={roleToDashboardPath(activeRole || "patient")} replace />;
       }
@@ -175,12 +197,20 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   return children;
 };
 
-
+function ClerkTokenBridge() {
+  const { getToken } = useAuth();
+  useEffect(() => {
+    setAuthTokenProvider(() => getToken());
+  }, [getToken]);
+  return null;
+}
 
 function App() {
   return (
+    <I18nProvider>
     <BloodBankProvider>
       <NotificationProvider>
+        <ClerkTokenBridge />
         <Router>
           <NotificationPopup />
           <Suspense fallback={<GlobalLoader />}>
@@ -190,6 +220,12 @@ function App() {
 
         {/* Login Page (Public) */}
         <Route path="/login" element={<Login />} />
+        <Route path="/sign-in" element={<Login />} />
+
+        {/* Public QR & Certificate Verification */}
+        <Route path="/verify/:type/:code" element={<VerificationPortal />} />
+        <Route path="/verify/:type" element={<VerificationPortal />} />
+        <Route path="/verify" element={<VerificationPortal />} />
 
         {/* Register Page (Public) */}
         <Route path="/register" element={<Register />} />
@@ -565,11 +601,82 @@ function App() {
           }
         />
 
+        {/* HemoCare 2.0 Enterprise Routes */}
+        <Route
+          path="/messages"
+          element={
+            <ProtectedRoute>
+              <MessagingHub />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/hospital-operations"
+          element={
+            <ProtectedRoute allowedRoles={["hospital_staff", "hospital_admin", "hospital", "doctor", "nurse", "receptionist"]}>
+              <HospitalOperations />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/hospital-resources"
+          element={
+            <ProtectedRoute allowedRoles={["hospital_staff", "hospital_admin", "hospital", "doctor", "nurse", "receptionist"]}>
+              <HospitalResources />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/bloodbank-units"
+          element={
+            <ProtectedRoute allowedRoles={["blood_bank_staff", "blood_bank_admin", "blood_bank", "bloodbank", "lab_technician", "hospital_admin", "hospital_staff"]}>
+              <BloodUnitManager />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/lab-management"
+          element={
+            <ProtectedRoute allowedRoles={["lab_technician", "blood_bank_staff", "blood_bank_admin", "hospital_staff", "hospital_admin", "doctor"]}>
+              <LabManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/lab/dashboard"
+          element={<Navigate to="/lab-management" replace />}
+        />
+        <Route
+          path="/emergency-command"
+          element={
+            <ProtectedRoute>
+              <EmergencyCommandCenter />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/analytics"
+          element={
+            <ProtectedRoute>
+              <ClinicalAnalytics />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/support"
+          element={
+            <ProtectedRoute>
+              <SupportCenter />
+            </ProtectedRoute>
+          }
+        />
+
       </Routes>
           </Suspense>
     </Router>
     </NotificationProvider>
     </BloodBankProvider>
+    </I18nProvider>
   );
 }
 

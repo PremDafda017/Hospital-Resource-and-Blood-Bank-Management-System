@@ -173,7 +173,7 @@ async function createAndSendNotification({
     resolvedClerkId = details.clerkId;
     resolvedMongoId = details.mongoId;
 
-    // Check user preferences
+    // Check user preferences & quiet hours
     let prefs = {
       emailNotifications: true,
       inAppNotifications: true,
@@ -181,6 +181,10 @@ async function createAndSendNotification({
       appointmentAlerts: true,
       messageAlerts: true,
       stockAlerts: true,
+      quietHoursEnabled: false,
+      quietHoursStart: "22:00",
+      quietHoursEnd: "07:00",
+      allowCriticalDuringQuietHours: true,
     };
 
     if (mongoose.connection.readyState === 1) {
@@ -195,6 +199,16 @@ async function createAndSendNotification({
         // Continue with defaults
       }
     }
+
+    const isQuietTime = (() => {
+      if (!prefs.quietHoursEnabled) return false;
+      if (priority === "Critical" && prefs.allowCriticalDuringQuietHours !== false) return false;
+      const nowHm = new Date().toTimeString().slice(0, 5);
+      const start = prefs.quietHoursStart || "22:00";
+      const end = prefs.quietHoursEnd || "07:00";
+      if (start <= end) return nowHm >= start && nowHm <= end;
+      return nowHm >= start || nowHm <= end;
+    })();
 
     let savedNotification = null;
 
@@ -351,8 +365,8 @@ async function createAndSendNotification({
       }
     }
 
-    // 3. Reliable SMTP Email Delivery (Asynchronous non-blocking)
-    if (prefs.emailNotifications !== false && resolvedEmail && resolvedEmail.includes("@")) {
+    // 3. Reliable Transactional Email Delivery (Asynchronous non-blocking)
+    if (prefs.emailNotifications !== false && !isQuietTime && resolvedEmail && resolvedEmail.includes("@")) {
       setImmediate(async () => {
         try {
           let emailToSend = emailPayload;
@@ -370,12 +384,14 @@ async function createAndSendNotification({
             to: resolvedEmail,
             subject: emailToSend.subject,
             html: emailToSend.html,
+            category: relatedEntityType || "System",
+            relatedEntityId: requestId || relatedEntityId || "",
           });
 
           // Update email status on the notification record in MongoDB if available
           if (savedNotification && savedNotification._id && mongoose.connection.readyState === 1) {
             await Notification.findByIdAndUpdate(savedNotification._id, {
-              emailStatus: result.success ? "sent" : "failed",
+              emailStatus: result.success ? "provider_accepted" : (result.skipped ? "skipped" : "failed"),
               emailSentAt: result.success ? new Date() : null,
               emailError: result.success ? "" : (result.error || result.reason || ""),
             }).catch(() => {});

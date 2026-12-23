@@ -5,9 +5,11 @@ import {
   FaBars,
   FaRightFromBracket,
   FaChartLine,
+  FaCommentDots,
   FaHeartPulse,
   FaFileMedical,
   FaCalendarDays,
+  FaLifeRing,
   FaMapLocationDot,
   FaBell,
   FaUser,
@@ -23,8 +25,10 @@ const NAV_ITEMS = [
   { key: "blood-requests", icon: <FaHeartPulse />, label: "My Blood Requests", path: "/blood-requests" },
   { key: "my-appointments", icon: <FaCalendarDays />, label: "My Appointments", path: "/my-appointments" },
   { key: "blood-banks", icon: <FaMapLocationDot />, label: "Nearby Blood Banks", path: "/nearby-blood-banks" },
+  { key: "messages", icon: <FaCommentDots />, label: "Secure Messaging", path: "/messages" },
   { key: "notifications", icon: <FaBell />, label: "Notifications", path: "/notifications" },
   { key: "my-reports", icon: <FaFileMedical />, label: "My Reports", path: "/my-reports" },
+  { key: "support", icon: <FaLifeRing />, label: "Help & Support", path: "/support" },
   { key: "profile", icon: <FaUser />, label: "My Profile", path: "/profile" },
 ];
 

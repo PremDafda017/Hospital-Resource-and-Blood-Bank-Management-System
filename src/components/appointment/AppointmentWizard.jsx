@@ -24,6 +24,7 @@ import {
   FaSpinner,
 } from "react-icons/fa6";
 import { bloodBankDatabase } from "../../data/hospitalData";
+import { apiFetch } from "../../utils/apiConfig";
 
 const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
 const RED = "#1769AA";
@@ -117,7 +118,7 @@ function AppointmentWizard() {
 
   const loadDoctors = async () => {
     try {
-      const response = await fetch('https://hospital-resource-and-blood-bank.onrender.com/api/doctors');
+      const response = await apiFetch('/api/doctors');
       if (response.ok) {
         const data = await response.json();
         setDoctors(data);
@@ -181,20 +182,73 @@ function AppointmentWizard() {
   const handlePayment = async () => {
     setLoading(true);
     try {
+      // Server-side order creation & HMAC verification flow
+      const orderRes = await apiFetch('/api/payment/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount: bookingData.consultationFee,
+          currency: 'INR',
+          relatedEntityType: 'Appointment',
+          relatedEntityId: bookingData.doctorId || '',
+        }),
+      });
+      const order = await orderRes.json().catch(() => ({}));
+      if (!orderRes.ok || !order.id) {
+        throw new Error(order.message || 'Unable to initiate payment order.');
+      }
+
+      if (order.provider === 'test_stub') {
+        const verifyRes = await apiFetch('/api/payment/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            razorpay_order_id: order.id,
+            razorpay_payment_id: `pay_test_${Date.now()}`,
+            razorpay_signature: 'test_verified_signature',
+          }),
+        });
+        const verifyData = await verifyRes.json().catch(() => ({}));
+        if (!verifyRes.ok || !verifyData.signatureIsValid) {
+          throw new Error(verifyData.message || 'Payment verification failed.');
+        }
+        await createAppointment({ razorpay_payment_id: `pay_test_${Date.now()}`, razorpay_order_id: order.id });
+        return;
+      }
+
+      const rzpKey = process.env.REACT_APP_RAZORPAY_KEY_ID || '';
+      if (!rzpKey || rzpKey.includes('YOUR_KEY')) {
+        throw new Error('Razorpay checkout key is not configured.');
+      }
+
       // Load Razorpay script
       const script = document.createElement("script");
       script.src = "https://checkout.razorpay.com/v1/checkout.js";
       script.onload = async () => {
         const options = {
-          key: "rzp_test_YOUR_KEY_ID", // Replace with your Razorpay key
-          amount: bookingData.consultationFee * 100, // Amount in paisa
-          currency: "INR",
+          key: rzpKey,
+          amount: order.amount || bookingData.consultationFee * 100,
+          currency: order.currency || "INR",
+          order_id: order.id,
           name: "HemoCare",
           description: `Consultation with ${bookingData.doctor}`,
-          image: "https://your-logo-url.com/logo.png",
           handler: async function (response) {
-            // Payment successful
-            await createAppointment(response);
+            const verifyRes = await apiFetch('/api/payment/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id || order.id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              }),
+            });
+            const verifyData = await verifyRes.json().catch(() => ({}));
+            if (verifyRes.ok && verifyData.signatureIsValid) {
+              await createAppointment(response);
+            } else {
+              alert(verifyData.message || 'Payment signature verification failed.');
+              setLoading(false);
+            }
           },
           prefill: {
             name: user?.fullName || "",
@@ -244,7 +298,7 @@ function AppointmentWizard() {
         amount: bookingData.consultationFee,
       };
 
-      const response = await fetch('https://hospital-resource-and-blood-bank.onrender.com/api/appointments', {
+      const response = await apiFetch('/api/appointments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(appointmentData),
@@ -256,11 +310,12 @@ function AppointmentWizard() {
         setPaymentSuccess(true);
         setCurrentStep(8);
       } else {
-        throw new Error('Failed to create appointment');
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.message || 'Failed to create appointment');
       }
     } catch (error) {
       console.error('Error creating appointment:', error);
-      alert("Failed to create appointment. Please try again.");
+      alert(error?.message || "Failed to create appointment. Please try again.");
     } finally {
       setLoading(false);
     }

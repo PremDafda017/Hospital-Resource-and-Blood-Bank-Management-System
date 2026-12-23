@@ -18,6 +18,12 @@ const notificationPreferenceSchema = new mongoose.Schema(
     messageAlerts: { type: Boolean, default: true },
     stockAlerts: { type: Boolean, default: true },
     soundAlerts: { type: Boolean, default: true },
+    browserPushNotifications: { type: Boolean, default: false },
+    emergencyDonationInvites: { type: Boolean, default: true },
+    quietHoursEnabled: { type: Boolean, default: false },
+    quietHoursStart: { type: String, default: "22:00" },
+    quietHoursEnd: { type: String, default: "07:00" },
+    allowCriticalDuringQuietHours: { type: Boolean, default: true },
   },
   { timestamps: true }
 );

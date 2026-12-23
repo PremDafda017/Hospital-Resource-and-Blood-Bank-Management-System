@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { FaXmark, FaPaperPlane, FaUserDoctor, FaHospital, FaUser, FaShieldHalved } from "react-icons/fa6";
 import { useUser } from "@clerk/clerk-react";
-import { apiFetch, API_BASE_URL } from "../utils/apiConfig";
+import { apiFetch, API_BASE_URL, getAuthToken } from "../utils/apiConfig";
 import { io } from "socket.io-client";
 
 const RED = "#1769AA";
@@ -64,6 +64,10 @@ export default function RequestMessageModal({
         transports: ["polling", "websocket"],
         reconnectionAttempts: 5,
         reconnectionDelay: 1000,
+        auth: async (cb) => {
+          const token = await getAuthToken();
+          cb(token ? { token } : {});
+        },
       });
       socket.emit("join-conversation", requestId);
 

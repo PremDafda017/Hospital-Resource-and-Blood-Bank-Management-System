@@ -27,10 +27,16 @@ import {
 function ClinicalRailShowcase() {
   return (
     <div className="rail-clinical-figure">
-      <img
-        src="/images/Smiling Doctor in Modern Clinic.png"
-        alt="Medical staff coordinating patient care and blood bank availability"
-      />
+      <div className="clinical-heart" aria-hidden="true">
+        <svg viewBox="0 0 480 300" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+          <path id="login-trace" pathLength="100" d="M0 156H39q9-16 18 0h14l6 12 9-63 10 86 8-35h13q14-27 28 0h189q9-16 18 0h14l6 12 9-63 10 86 8-35h13q14-27 28 0h40"/>
+          <use href="#login-trace" className="clinical-sweep" />
+        </svg>
+        <div className="clinical-organ">
+          <img src="/images/clinical-heart.png" alt="" />
+          <img className="clinical-ventricles" src="/images/clinical-heart.png" alt="" />
+        </div>
+      </div>
       <div className="rail-clinical-caption">
         <div>
           <strong>Unified Clinical Access</strong>

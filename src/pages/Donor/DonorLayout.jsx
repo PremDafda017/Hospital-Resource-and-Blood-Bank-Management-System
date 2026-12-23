@@ -5,8 +5,10 @@ import {
   FaCalendar,
   FaCertificate,
   FaClockRotateLeft,
+  FaCommentDots,
   FaHeartPulse,
   FaHouse,
+  FaLifeRing,
   FaUser,
 } from "react-icons/fa6";
 import ClinicalLayout, { ClinicalLoader } from "../../components/clinical/ClinicalLayout";
@@ -18,7 +20,9 @@ export const DONOR_NAV_ITEMS = [
   { key: "appointments", icon: <FaCalendar />, label: "My Appointments", path: "/donor-dashboard" },
   { key: "history", icon: <FaClockRotateLeft />, label: "Donation History", path: "/donor-dashboard" },
   { key: "certificates", icon: <FaCertificate />, label: "Certificates", path: "/donor-dashboard" },
+  { key: "messages", icon: <FaCommentDots />, label: "Secure Messaging", path: "/messages" },
   { key: "notifications", icon: <FaBell />, label: "Notifications", path: "/donor-dashboard" },
+  { key: "support", icon: <FaLifeRing />, label: "Help & Support", path: "/support" },
   { key: "profile", icon: <FaUser />, label: "My Profile", path: "/donor-profile" },
 ];
 
@@ -45,6 +49,7 @@ export default function DonorLayout({
       title={title}
       subtitle={subtitle}
       headerActions={headerActions}
+      showSearchButton={false}
     >
       {children}
     </ClinicalLayout>

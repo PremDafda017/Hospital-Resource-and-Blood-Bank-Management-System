@@ -36,6 +36,7 @@ import {
 import { hospitalDatabase } from "../../data/hospitalData";
 import { useNotification } from "../../contexts/NotificationContext";
 import PatientLayout from "./PatientLayout";
+import { apiFetch } from "../../utils/apiConfig";
 
 const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
 const RED = "#1769AA";
@@ -124,7 +125,7 @@ function BookAppointment() {
         setHospitals(hospitalDatabase);
 
         // Load doctors from API
-        const doctorResponse = await fetch('https://hospital-resource-and-blood-bank.onrender.com/api/doctors');
+        const doctorResponse = await apiFetch('/api/doctors');
         if (doctorResponse.ok) {
           const doctorData = await doctorResponse.json();
           setDoctors(doctorData);
@@ -206,7 +207,7 @@ function BookAppointment() {
 
     try {
       const email = user?.emailAddresses?.[0]?.emailAddress;
-      const patientData = await fetch(`https://hospital-resource-and-blood-bank.onrender.com/api/patient/${user.id}?email=${email}`);
+      const patientData = await apiFetch(`/api/patient/${user.id}?email=${email}`);
       const patient = await patientData.json();
 
       const appointmentData = {
@@ -236,7 +237,7 @@ function BookAppointment() {
 
       console.log("Sending appointment data:", appointmentData);
 
-      const response = await fetch('https://hospital-resource-and-blood-bank.onrender.com/api/appointments', {
+      const response = await apiFetch('/api/appointments', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
